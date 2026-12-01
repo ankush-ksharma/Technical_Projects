@@ -1,53 +1,87 @@
-version: '3.8'
-
 services:
-  # PostgreSQL Database Service
-  database:
-    image: postgres:15-alpine
-    container_name: nagp_database
+  # the vector store
+  chroma-db:
+    image: ghcr.io/chroma-core/chroma:latest
     environment:
-      POSTGRES_USER: nagp_user
-      POSTGRES_PASSWORD: nagp_password
-      POSTGRES_DB: nagp_db
-    ports:
-      - "5432:5432"
+      - IS_PERSISTENT=TRUE
+      - ALLOW_RESET=TRUE
     volumes:
-      # Mount the initialization SQL script
-      - ./application/init/database_initialization.sql:/docker-entrypoint-initdb.d/init.sql
-      # Persist database data
-      - postgres_data:/var/lib/postgresql/data
+      - chroma_data:/chroma/chroma/
+    ports:
+      - "8000:8000"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U nagp_user -d nagp_db"]
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/8000' || exit 1"]
       interval: 10s
       timeout: 5s
-      retries: 5
-    networks:
-      - nagp_network
+      retries: 10
+      start_period: 20s
 
-  # Flask Application Service
-  app:
-    build:
-      context: ./application
-      dockerfile: Dockerfile
-    container_name: nagp_app
-    environment:
-      DB_USER: nagp_user
-      DB_PASSWORD: nagp_password
-      DB_HOST: database
-      DB_PORT: 5432
-      DB_NAME: nagp_db
+  # Dedicated Embedding Model Container
+  embedding-server:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
+    command: --model-id BAAI/bge-base-en-v1.5 --port 8081
     ports:
-      - "80:3000"
+      - "8081:8081"
+    volumes:
+      - embedding_cache:/data
+    # model download can take a while on first run; healthcheck gates dependents until it's actually ready
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8081/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  # Cross-encoder reranker for scoring (query, passage) pairs jointly - much
+  # better discriminated relevance than bi-encoder cosine similarity alone
+  reranker-server:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
+    command: --model-id BAAI/bge-reranker-base --port 8082
+    ports:
+      - "8082:8082"
+    volumes:
+      - reranker_cache:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8082/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  mcp-server:
+    build: .
+    command: fastmcp run src/mcp_server.py:mcp --transport http --host 0.0.0.0 --port 8080
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
     depends_on:
-      database:
+      embedding-server:
         condition: service_healthy
-    networks:
-      - nagp_network
-    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
 
-networks:
-  nagp_network:
-    driver: bridge
-
+  app:
+    build: .
+    entrypoint: ["./entrypoint.sh"]
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    depends_on:
+      chroma-db:
+        condition: service_healthy
+      embedding-server:
+        condition: service_healthy
+      reranker-server:
+        condition: service_healthy
+      mcp-server:
+        condition: service_healthy
 volumes:
-  postgres_data:
+  chroma_data:
+  embedding_cache:
+  reranker_cache:
