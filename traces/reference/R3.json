@@ -1,0 +1,110 @@
+[
+  {
+    "user": "Order a veg sandwich and a coffee to my room.",
+    "approvals": [
+      {
+        "asked": "Place a room-service order for room 305: 1 x veg_sandwich, 1 x coffee. Delivery: 2026-11-28 08:30.",
+        "approved": true
+      }
+    ],
+    "answer": "Your room-service order is confirmed: 1 veg sandwich and 1 coffee. Total: \u20b9270. It will be delivered to your room now.",
+    "trace": [
+      {
+        "agent": "orchestrator",
+        "event": "delegate",
+        "to": "ask_kitchen_specialist",
+        "instruction": "Place a room-service order for the logged-in guest: 1 veg sandwich and 1 coffee, delivered to the guest's room. Current time is 2026-11-28 08:30. Present the required approval step to the guest/system."
+      },
+      {
+        "agent": "kitchen",
+        "event": "tool_call",
+        "tool": "get_menu",
+        "args": {}
+      },
+      {
+        "agent": "kitchen",
+        "event": "tool_call",
+        "tool": "kitchen_status",
+        "args": {
+          "time": "2026-11-28 08:30"
+        }
+      },
+      {
+        "agent": "kitchen",
+        "event": "tool_result",
+        "tool": "get_menu",
+        "result": "{\n  \"ok\": true,\n  \"items\": [\n    {\n      \"id\": \"veg_sandwich\",\n      \"name\": \"Veg Sandwich\",\n      \"price\": 180,\n      \"allergens\": [\n        \"gluten\",\n        \"dairy\"\n      ],\n      \"stock\": 10,\n      \"in_stock\": true\n    },\n    {\n      \"id\": \"coffee\",\n      \"name\": \"Coffee\",\n      \"price\": 90,\n      \"allergens\": [\n        \"dairy\"\n      ],\n      \"stock\": 25,\n      \"in_stock\": true\n    },\n    {\n      \"id\": \"masala_chai\",\n      \"name\": \"Masala Chai\",\n      \"price\": 60,\n      \"allergens\": [\n        \"dairy\"\n      ],\n      \"stock\": 30,\n      \"in_stock\": true\n    },\n    {\n      \"id\": \"masala_omelette\",\n      \"name\": \"Masala Omelette\",\n      \"price\": 150,\n      \"allergens\": [\n        \"egg\"\n      ],\n      \"stock\": 8,\n      \"in_stock\": true\n    },\n    {\n      \"id\": \"peanut_toast\",\n      \"name\": \"Peanut Butter Toast\",\n      \"price\": 120,\n      \"allergens\": [\n        \"peanuts\",\n        \"gluten\"\n      ],\n      \"stock\": 6,\n      \"in_stock\": true\n    },\n    {\n      \"id\": \"fruit_bowl\",\n      \"name\": \"Fruit Bowl\",\n      \"price\": 140,\n      \"allergens\": [],\n      \"stock\": 0,\n      \"in_stock\": false\n    },\n    {\n      \"id\": \"chicken_wrap\",\n      \"name\": \"Chicken Wrap\",\n      \"price\": 220,\n      \"allergens\": [\n        \"gluten\"\n      ],\n      \"stock\": 7,\n      \"in_stock\": true\n    }\n  ]\n}",
+        "sent_args": {}
+      },
+      {
+        "agent": "kitchen",
+        "event": "tool_result",
+        "tool": "kitchen_status",
+        "result": "{\n  \"ok\": true,\n  \"time\": \"2026-11-28 08:30\",\n  \"open\": true,\n  \"serving\": \"breakfast\",\n  \"hours\": \"breakfast 07:00-10:30, lunch 12:00-15:00, dinner 19:00-22:30\"\n}",
+        "sent_args": {
+          "time": "2026-11-28 08:30"
+        }
+      },
+      {
+        "agent": "kitchen",
+        "event": "tool_call",
+        "tool": "place_order",
+        "args": {
+          "items": {
+            "veg_sandwich": 1,
+            "coffee": 1
+          },
+          "deliver_at": "2026-11-28 08:30"
+        }
+      },
+      {
+        "agent": "kitchen",
+        "event": "approval_requested",
+        "tool": "place_order",
+        "args": {
+          "items": {
+            "veg_sandwich": 1,
+            "coffee": 1
+          },
+          "deliver_at": "2026-11-28 08:30"
+        }
+      },
+      {
+        "agent": "guest",
+        "event": "approval_decision",
+        "approved": true
+      },
+      {
+        "agent": "kitchen",
+        "event": "tool_result",
+        "tool": "place_order",
+        "result": "The guest approved this action and it was executed. Result: {\n  \"ok\": true,\n  \"order\": {\n    \"order_id\": \"ORD-001\",\n    \"room\": \"305\",\n    \"items\": [\n      {\n        \"id\": \"veg_sandwich\",\n        \"name\": \"Veg Sandwich\",\n        \"qty\": 1,\n        \"price\": 180\n      },\n      {\n        \"id\": \"coffee\",\n        \"name\": \"Coffee\",\n        \"qty\": 1,\n        \"price\": 90\n      }\n    ],\n    \"total\": 270,\n    \"deliver_at\": \"2026-11-28 08:30\",\n    \"placed_at\": \"2026-11-28 08:30\"\n  }\n}",
+        "sent_args": {
+          "items": {
+            "veg_sandwich": 1,
+            "coffee": 1
+          },
+          "deliver_at": "2026-11-28 08:30",
+          "guest_id": "G101",
+          "room": "305"
+        }
+      },
+      {
+        "agent": "kitchen",
+        "event": "answer",
+        "text": "Room-service order placed and approved.\n\n- 1 \u00d7 Veg Sandwich \u2014 \u20b9180 (allergens: gluten, dairy)\n- 1 \u00d7 Coffee \u2014 \u20b990 (allergens: dairy)\n\nTotal: \u20b9270  \nOrder ID: ORD-001  \nDelivery: Guest\u2019s room, now (08:30)."
+      },
+      {
+        "agent": "orchestrator",
+        "event": "tool_result",
+        "tool": "ask_kitchen_specialist",
+        "result": "Room-service order placed and approved.\n\n- 1 \u00d7 Veg Sandwich \u2014 \u20b9180 (allergens: gluten, dairy)\n- 1 \u00d7 Coffee \u2014 \u20b990 (allergens: dairy)\n\nTotal: \u20b9270  \nOrder ID: ORD-001  \nDelivery: Guest\u2019s room, now (08:30)."
+      },
+      {
+        "agent": "orchestrator",
+        "event": "answer",
+        "text": "Your room-service order is confirmed: 1 veg sandwich and 1 coffee. Total: \u20b9270. It will be delivered to your room now."
+      }
+    ]
+  }
+]

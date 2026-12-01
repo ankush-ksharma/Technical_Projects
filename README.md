@@ -1,111 +1,51 @@
-# Telco Customer Churn Prediction
+# Task 1: Sunrise Hostel Concierge
 
-End-to-end machine learning project to predict customer churn using a Decision Tree Classifier, served via a FastAPI REST API.
+Multi-agent concierge built with **LangGraph**. An orchestrator talks to the guest and delegates to a
+**Booking** specialist and a **Kitchen** specialist. Their tools come from an **MCP server**. Approval for
+risky actions, tool access and limits are enforced in code.
 
-Github repo - [ankush-ksharma/churnPrediction_ML_EDA](https://github.com/ankush-ksharma/churnPrediction_ML_EDA)
-
-
-## Project Structure
-
-```
-app.py                                     # FastAPI app exposing the /predict endpoint
-requirements.txt                           # Python dependencies
-sample_request.json                        # Example request payload for /predict
-data/
-  TelcoCustomerChurn.csv                   # Raw dataset
-  TelcoCustomerChurn - Data Dictionary.csv # Column descriptions
-model/
-  churn_pipeline.pkl                       # Trained scikit-learn pipeline (preprocessing + model)
-notebook/
-  Exploratory_Data_Analysis.ipynb          # EDA, feature engineering, and model training/tuning
-  Analysis.md                              # Written walkthrough of the notebook
+```mermaid
+flowchart TD
+    G["Guest"] --> A["Streamlit app"]
+    A --> O["Orchestrator"]
+    O --> B["Booking specialist"]
+    O --> K["Kitchen specialist"]
+    B --> M["MCP server"]
+    K --> M
+    M --> D["JSON data files"]
 ```
 
-## Setup Instructions
+## Deliverables
 
-1. **Clone and set up a virtual environment**
+| Deliverable (from the assignment) | Where |
+|---|---|
+| Working code and README | `concierge/`, `mcp_server/`, `app.py`, this README |
+| Mock data files | `data/guests.json`, `data/menu.json`, `data/kitchen_hours.json` |
+| Output for the reference prompts R1-R7 | `traces/reference/summary.md` (readable) and `traces/reference/R1.json` ... `R7.json` |
+| Design note (1 page) | [docs/DESIGN_NOTE.md](docs/DESIGN_NOTE.md) |
+| Demo video (3-4 min): R3 approval, R5 both specialists, limit stopping a loop | to record, script in [docs/DEMO.md](docs/DEMO.md) |
+| Extra credit: agent context | done, see [docs/SAFETY.md](docs/SAFETY.md#3-context-object-extra-credit) |
 
-   ```bash
-   python3 -m venv venv
-   source venv/bin/activate      # On Windows: venv\Scripts\activate
-   ```
-
-2. **Install dependencies**
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Run the API server**
-
-   ```bash
-   python app.py
-   ```
-
-   The server starts at `http://localhost:8000`.
-
-## Model
-
-The model is a Decision Tree Classifier trained on the [Telco Customer Churn dataset](data/TelcoCustomerChurn.csv). Details on data cleaning, EDA, feature engineering, and model selection are documented in [notebook/Analysis.md](notebook/Analysis.md).
-
-Evaluation is done using f1 score as there are class imbalance so accuracy will not be correct metrics.
-
-
-## Making Predictions
-
-Send a POST request to `/predict` with customer details as JSON (see [sample_request.json](sample_request.json) for the expected fields):
+## Run
 
 ```bash
-curl -X POST "http://127.0.0.1:8000/predict" -H "Content-Type: application/json" -d @sample_request.json            
+conda activate nagp
+pip install -r requirements.txt
+cp .env.example .env          # add OPENAI_API_KEY
+
+streamlit run app.py          # chat UI
+python run_reference.py       # R1-R7, writes traces/reference/
+pytest                        # 37 tests, no API key needed
 ```
 
-Example response:
+For gpt-5.x models also set `OPENAI_REASONING_EFFORT=none` in `.env`.
 
-```json
-{
-  "prediction":"No",
-  "churn_probability":0.0108
-  }
-```
-### Sample Data
+## Documentation
 
-# Sample Curl Request
-```bash
-curl -X 'POST' \
-  'http://127.0.0.1:8000/predict' \
-  -H 'accept: application/json' \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "gender": "Female",
-    "SeniorCitizen": 0,
-    "Partner": "Yes",
-    "Dependents": "No",
-    "tenure": 1,
-    "PhoneService": "No",
-    "MultipleLines": "No phone service",
-    "InternetService": "DSL",
-    "OnlineSecurity": "No",
-    "OnlineBackup": "Yes",
-    "DeviceProtection": "No",
-    "TechSupport": "No",
-    "StreamingTV": "No",
-    "StreamingMovies": "No",
-    "Contract": "Month-to-month",
-    "PaperlessBilling": "Yes",
-    "PaymentMethod": "Electronic check",
-    "MonthlyCharges": 29.85,
-    "TotalCharges": 29.85
-}'
-```
-
-# Response
-```json
-{
-  "prediction": "Yes",
-  "churn_probability": 0.543
-}
-```
-
-
-### Bonus
-I have done Hyperparamerter tuning, handled class imbalance in the decision tress, copared various model (each including their own hyberparameter traning)
+| Doc | Contents |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | agents, LangGraph graphs, MCP tools, mock data, code map |
+| [docs/SAFETY.md](docs/SAFETY.md) | allow-lists, human approval, context object, limits, business rules |
+| [docs/TESTING.md](docs/TESTING.md) | unit tests, R1-R7 results, hard cases |
+| [docs/DEMO.md](docs/DEMO.md) | demo video script |
+| [docs/DESIGN_NOTE.md](docs/DESIGN_NOTE.md) | the 1-page design note |

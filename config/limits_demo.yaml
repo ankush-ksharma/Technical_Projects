@@ -1,0 +1,10 @@
+# Tight limits used to show a loop being stopped in the demo.
+max_model_calls:
+  orchestrator: 3
+  booking: 3
+  kitchen: 3
+
+max_tool_runs:
+  default: 2
+  ask_booking_specialist: 1
+  ask_kitchen_specialist: 1

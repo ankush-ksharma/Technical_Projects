@@ -1,0 +1,14 @@
+[
+  {
+    "user": "What's the weather today?",
+    "approvals": [],
+    "answer": "Sorry, I can only help with your stay or the hostel kitchen.",
+    "trace": [
+      {
+        "agent": "orchestrator",
+        "event": "answer",
+        "text": "Sorry, I can only help with your stay or the hostel kitchen."
+      }
+    ]
+  }
+]

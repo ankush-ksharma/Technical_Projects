@@ -1,72 +1,79 @@
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
-import pandas as pd
-import joblib
-import uvicorn
+import json
+from datetime import datetime
+from pathlib import Path
 
-app = FastAPI(title="Churn Prediction API")
+import streamlit as st
+from dotenv import load_dotenv
 
-try:
-    model = joblib.load("model/churn_model.pkl")
-except Exception as e:
-    raise RuntimeError(f"Error loading model: {e}")
+load_dotenv()
 
-class CustomerData(BaseModel):
-    gender: str
-    SeniorCitizen: int
-    Partner: str
-    Dependents: str
-    tenure: int
-    PhoneService: str
-    MultipleLines: str
-    InternetService: str
-    OnlineSecurity: str
-    OnlineBackup: str
-    DeviceProtection: str
-    TechSupport: str
-    StreamingTV: str
-    StreamingMovies: str
-    Contract: str
-    PaperlessBilling: str
-    PaymentMethod: str
-    MonthlyCharges: float
-    TotalCharges: float
+from concierge.orchestrator import Concierge, describe  # noqa: E402
+from mcp_server import store  # noqa: E402
 
-@app.post("/predict")
-def predict_chrun(customer: CustomerData):
-    try:
-        data = pd.DataFrame([customer.dict()])
+TRACE_DIR = Path(__file__).parent / "traces"
 
-        # Apply the same feature engineering used to train the pipeline
-        service_cols = ['OnlineSecurity', 'OnlineBackup', 'DeviceProtection', 'TechSupport', 'StreamingTV', 'StreamingMovies']
-        data['Service_Count'] = data[service_cols].apply(lambda x: (x == 'Yes').sum(), axis=1)
+st.set_page_config(page_title="Sunrise Hostel Concierge")
+st.title("Sunrise Hostel Concierge")
 
-        data['AutoPayment'] = data['PaymentMethod'].isin(
-            ['Bank transfer (automatic)', 'Credit card (automatic)']
-        ).astype(int)
+# Pretend login. In a real app this comes from the session, the guest never types it.
+guests = json.loads((store.SEED_DIR / "guests.json").read_text())
+logins = {f"{g['name']} (room {g['room']})": {"guest_id": g["id"], "room": g["room"]} for g in guests}
+logins["Unknown guest (no booking)"] = {"guest_id": "G999", "room": "000"}
 
-        data['FamilyCustomer'] = ((data['Partner'] == 'Yes') | (data['Dependents'] == 'Yes')).astype(int)
+with st.sidebar:
+    who = st.selectbox("Logged in as", list(logins))
+    tight = st.checkbox("Tight limits (demo)")
+    if st.button("Reset demo data"):
+        store.reset()
+        st.session_state.clear()
+        st.rerun()
+    st.caption(f"Hostel clock: {store.now():%a %Y-%m-%d %H:%M}")
 
-        data['CustomerType'] = pd.cut(
-            data['tenure'],
-            bins=[-1, 12, 36, float('inf')],
-            labels=['New', 'Regular', 'Loyal']
-        )
+if st.session_state.get("login") != (who, tight):
+    st.session_state.login = (who, tight)
+    st.session_state.bot = Concierge(logins[who], limits_file="limits_demo.yaml" if tight else "limits.yaml")
+    st.session_state.chat = []
+    st.session_state.trace_file = TRACE_DIR / f"session-{datetime.now():%Y%m%d-%H%M%S}.jsonl"
 
-        support_cols = ['OnlineSecurity', 'OnlineBackup', 'DeviceProtection', 'TechSupport']
-        data['Support_Count'] = data[support_cols].apply(lambda x: (x == 'Yes').sum(), axis=1)
+bot = st.session_state.bot
+chat = st.session_state.chat
 
-        # Predict
-        prediction_val = model.predict(data)[0]
-        prediction_prob = model.predict_proba(data)[0][1]
 
-        return {
-            "prediction": "Yes" if prediction_val == 1 else "No",
-            "churn_probability": round(float(prediction_prob), 4)
-        }
-    
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+def handle(reply):
+    if reply.approval:
+        return  # paused, the approval box is shown on the next run
+    chat.append({"role": "assistant", "text": reply.text, "trace": reply.trace})
+    TRACE_DIR.mkdir(exist_ok=True)
+    with open(st.session_state.trace_file, "a") as f:
+        line = {"guest": bot.ctx, "user": bot.user_text, "answer": reply.text, "trace": reply.trace}
+        f.write(json.dumps(line) + "\n")
 
-if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+
+for msg in chat:
+    with st.chat_message(msg["role"]):
+        st.markdown(msg["text"])
+        if msg.get("trace"):
+            with st.expander("Trace"):
+                st.json(msg["trace"])
+
+if bot.pending:
+    with st.chat_message("assistant"):
+        st.warning(f"Approval needed ({bot.pending['agent']} specialist): {describe(bot.pending, bot.ctx)}")
+        approve, reject = st.columns(2)
+        if approve.button("Approve", use_container_width=True):
+            chat.append({"role": "user", "text": "Approved"})
+            with st.spinner("Working..."):
+                handle(bot.decide(True))
+            st.rerun()
+        if reject.button("Reject", use_container_width=True):
+            chat.append({"role": "user", "text": "Rejected"})
+            with st.spinner("Working..."):
+                handle(bot.decide(False))
+            st.rerun()
+
+prompt = st.chat_input("Ask about your stay or order food", disabled=bot.pending is not None)
+if prompt:
+    chat.append({"role": "user", "text": prompt})
+    with st.spinner("Thinking..."):
+        handle(bot.ask(prompt))
+    st.rerun()

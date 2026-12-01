@@ -1,0 +1,12 @@
+# Limits are per guest message (one request), across all agents.
+
+max_model_calls:
+  orchestrator: 5
+  booking: 5
+  kitchen: 5
+
+max_tool_runs:
+  default: 3
+  # specialists count as tools for the orchestrator
+  ask_booking_specialist: 2
+  ask_kitchen_specialist: 2

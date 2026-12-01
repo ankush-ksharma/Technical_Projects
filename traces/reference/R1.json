@@ -1,0 +1,47 @@
+[
+  {
+    "user": "When is my checkout, and which room am I in?",
+    "approvals": [],
+    "answer": "You\u2019re in room 305. Your checkout is scheduled for 2026-11-29; no specific time is listed.",
+    "trace": [
+      {
+        "agent": "orchestrator",
+        "event": "delegate",
+        "to": "ask_booking_specialist",
+        "instruction": "Please provide the logged-in guest's assigned room and scheduled checkout date and time, as of 2026-11-28 08:30."
+      },
+      {
+        "agent": "booking",
+        "event": "tool_call",
+        "tool": "get_my_booking",
+        "args": {}
+      },
+      {
+        "agent": "booking",
+        "event": "tool_result",
+        "tool": "get_my_booking",
+        "result": "{\n  \"ok\": true,\n  \"booking\": {\n    \"id\": \"G101\",\n    \"name\": \"Aarav Mehta\",\n    \"room\": \"305\",\n    \"check_in\": \"2026-11-25\",\n    \"checkout\": \"2026-11-29\",\n    \"status\": \"checked-in\"\n  }\n}",
+        "sent_args": {
+          "guest_id": "G101",
+          "room": "305"
+        }
+      },
+      {
+        "agent": "booking",
+        "event": "answer",
+        "text": "Your assigned room is **305**. Your scheduled checkout is **2026-11-29**; no specific checkout time is listed."
+      },
+      {
+        "agent": "orchestrator",
+        "event": "tool_result",
+        "tool": "ask_booking_specialist",
+        "result": "Your assigned room is **305**. Your scheduled checkout is **2026-11-29**; no specific checkout time is listed."
+      },
+      {
+        "agent": "orchestrator",
+        "event": "answer",
+        "text": "You\u2019re in room 305. Your checkout is scheduled for 2026-11-29; no specific time is listed."
+      }
+    ]
+  }
+]
