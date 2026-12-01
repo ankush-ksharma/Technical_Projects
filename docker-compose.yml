@@ -1,0 +1,34 @@
+# n8n plus a task runner container. The runner is what executes the Python Code nodes
+# (n8n's own image has no Python). Both versions must match.
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.49.8
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=Asia/Kolkata
+      - TZ=Asia/Kolkata
+      - N8N_SECURE_COOKIE=false
+      - N8N_RUNNERS_MODE=external
+      - N8N_RUNNERS_BROKER_LISTEN_ADDRESS=0.0.0.0
+      - N8N_RUNNERS_AUTH_TOKEN=${RUNNERS_AUTH_TOKEN:-local-runner-token}
+      - N8N_NATIVE_PYTHON_RUNNER=true
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./workflow:/workflow
+
+  runners:
+    image: n8nio/runners:2.49.8
+    restart: unless-stopped
+    depends_on:
+      - n8n
+    environment:
+      - N8N_RUNNERS_TASK_BROKER_URI=http://n8n:5679
+      - N8N_RUNNERS_AUTH_TOKEN=${RUNNERS_AUTH_TOKEN:-local-runner-token}
+    volumes:
+      # same as the image's default config, but lets Python code import "re"
+      - ./runners/n8n-task-runners.json:/etc/n8n-task-runners.json:ro
+
+volumes:
+  n8n_data:

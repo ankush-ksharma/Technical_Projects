@@ -1,0 +1,49 @@
+{
+  "type": "object",
+  "properties": {
+    "primary_team": {
+      "type": "string",
+      "description": "Exact team name from the team directory"
+    },
+    "reason": {
+      "type": "string",
+      "description": "One or two sentences on why this team"
+    },
+    "matched_incident_id": {
+      "type": "string",
+      "description": "Incident ID from the incident history, or None"
+    },
+    "first_action": {
+      "type": "string",
+      "description": "What the front desk should do first"
+    },
+    "on_call_contact": {
+      "type": "string"
+    },
+    "escalation_channel": {
+      "type": "string"
+    },
+    "customer_message": {
+      "type": "string",
+      "description": "Short message the front desk can send to customers"
+    },
+    "tone": {
+      "type": "string",
+      "enum": [
+        "calm",
+        "apologetic",
+        "urgent"
+      ]
+    }
+  },
+  "required": [
+    "primary_team",
+    "reason",
+    "matched_incident_id",
+    "first_action",
+    "on_call_contact",
+    "escalation_channel",
+    "customer_message",
+    "tone"
+  ]
+}

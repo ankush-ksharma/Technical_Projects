@@ -1,0 +1,669 @@
+{
+  "id": "shopnowIncident1",
+  "name": "ShopNow Incident Router",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "start",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "error_summary",
+              "type": "string",
+              "value": "Lots of customers are calling to say checkout fails when they try to pay. One customer, priya.sharma@gmail.com, says she tried her card 4111 1111 1111 1111 three times."
+            },
+            {
+              "id": "f2",
+              "name": "specific_error",
+              "type": "string",
+              "value": "Something went wrong. Please try again later."
+            },
+            {
+              "id": "f3",
+              "name": "users_affected",
+              "type": "string",
+              "value": "about 300 customers so far"
+            },
+            {
+              "id": "f4",
+              "name": "minutes_since_start",
+              "type": "number",
+              "value": 25
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "incident-input",
+      "name": "Incident Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "# Guardrail: mask personal or secret details before anything is sent to the LLM.\n# Order matters: emails first, then card numbers, then tokens, then phone numbers.\nimport re\n\nRULES = [\n    (\"email\", re.compile(r\"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\"), \"[EMAIL]\", 0),\n    (\"card number\", re.compile(r\"\\b\\d(?:[ -]?\\d){12,18}\\b\"), \"[CARD NUMBER]\", 0),\n    (\"token\", re.compile(r\"\\b(?=[A-Za-z0-9_-]*\\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{20,}\\b\"), \"[SECRET]\", 0),\n    # phone or any other long number: only masked with 8+ digits, so \"500 users\" or \"error 502\" stay\n    (\"phone\", re.compile(r\"\\+?\\d[\\d\\s().-]{6,}\\d\"), \"[PHONE]\", 8),\n]\n\nitem = _items[0][\"json\"]\nfound = []\n\n\ndef redact(text):\n    text = str(text or \"\")\n    for name, pattern, mask, min_digits in RULES:\n        def replace(match, name=name, mask=mask, min_digits=min_digits):\n            if min_digits and sum(c.isdigit() for c in match.group()) < min_digits:\n                return match.group()\n            if name not in found:\n                found.append(name)\n            return mask\n        text = pattern.sub(replace, text)\n    return text\n\n\nreturn [{\"json\": {\n    **item,\n    \"error_summary\": redact(item.get(\"error_summary\")),\n    \"specific_error\": redact(item.get(\"specific_error\")),\n    \"redacted\": found,\n}}]\n"
+      },
+      "id": "redact-sensitive-text",
+      "name": "Redact Sensitive Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "# Derive severity_hint and urgency from what the front desk typed.\n# Thresholds:\n#   customers affected: under 10 = low, 10 to 99 = medium, 100 or more = high\n#   money involved (payment, charged, refund, checkout, card) = one level higher\n#   minutes since first report: under 15 = new, 15 to 60 = ongoing, over 60 = prolonged\nimport re\n\nitem = _items[0][\"json\"]\n\n\ndef estimate_users(value):\n    s = str(value or \"\").lower().replace(\",\", \"\")\n    number = re.search(r\"\\d+\", s)\n    if number:\n        return int(number.group())\n    words = [\n        (r\"\\b(everyone|all customers|nobody|no one|thousands)\\b\", 1000),\n        (r\"\\bhundreds\\b\", 200),\n        (r\"\\b(dozens|lots|many)\\b\", 50),\n        (r\"\\b(a few|handful|couple|some|several)\\b\", 5),\n        (r\"\\b(one|single)\\b\", 1),\n    ]\n    for pattern, estimate in words:\n        if re.search(pattern, s):\n            return estimate\n    return 10  # unknown, treat as medium rather than ignore it\n\n\nusers = estimate_users(item.get(\"users_affected\"))\nlevels = [\"low\", \"medium\", \"high\"]\nlevel = 2 if users >= 100 else 1 if users >= 10 else 0\n\ntext = f\"{item.get('error_summary', '')} {item.get('specific_error', '')}\".lower()\nmoney_involved = bool(re.search(r\"payment|\\bpay\\b|charged|refund|checkout|\\bcard\\b\", text))\nif money_involved:\n    level = min(level + 1, 2)\n\nminutes = float(item.get(\"minutes_since_start\") or 0)\nurgency = \"prolonged\" if minutes > 60 else \"ongoing\" if minutes >= 15 else \"new\"\n\nreturn [{\"json\": {\n    **item,\n    \"users_estimate\": users,\n    \"money_involved\": money_involved,\n    \"severity_hint\": levels[level],\n    \"urgency\": urgency,\n}}]\n"
+      },
+      "id": "enrich-context",
+      "name": "Enrich Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1AG8hUEJrUmqcd4Y5ERdSeiQKravuQ8u9yW0skypm1jw/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Team Directory",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "load-team-directory",
+      "name": "Load Team Directory",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        880,
+        440
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "shopnowGoogle01",
+          "name": "ShopNow Google service account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1AG8hUEJrUmqcd4Y5ERdSeiQKravuQ8u9yW0skypm1jw/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Incident History",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "load-incident-history",
+      "name": "Load Incident History",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        880,
+        600
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "shopnowGoogle01",
+          "name": "ShopNow Google service account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "gather-context",
+      "name": "Gather Context",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "# Builds the agent's input.\n# First attempt: the items are the incident plus every row of both sheet tabs (from \"Gather Context\").\n# Retry: the single item is the failed check result, which already carries everything.\nfirst = _items[0][\"json\"]\n\nif \"problems\" in first:\n    data = {k: v for k, v in first.items() if k not in (\"problems\", \"passed\", \"agent_output\")}\n    data[\"attempt\"] = first[\"attempt\"] + 1\n    data[\"feedback\"] = \" \".join(first[\"problems\"])\n    return [{\"json\": data}]\n\nincident = next(i[\"json\"] for i in _items if \"error_summary\" in i[\"json\"])\nteams = [i[\"json\"] for i in _items if \"team\" in i[\"json\"]]\nhistory = [i[\"json\"] for i in _items if \"incident_id\" in i[\"json\"]]\n\nreturn [{\"json\": {\n    **incident,\n    \"attempt\": 1,\n    \"feedback\": \"\",\n    \"teams\": teams,\n    \"team_names\": [t[\"team\"] for t in teams],\n    \"history\": history,\n    \"incident_ids\": [h[\"incident_id\"] for h in history],\n}}]\n"
+      },
+      "id": "agent-input",
+      "name": "Agent Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Incident reported to the front desk (personal details are already masked):\n- What was reported: {{ $json.error_summary }}\n- Exact error customers see: {{ $json.specific_error || 'none given' }}\n- Customers affected (front desk estimate): {{ $json.users_affected }}\n- Minutes since first report: {{ $json.minutes_since_start }}\n- Severity hint: {{ $json.severity_hint }}\n- Urgency: {{ $json.urgency }}\n\nWhich team should handle this incident, and what should the front desk do first?\n{{ $json.feedback ? 'Your previous answer failed these checks, fix them: ' + $json.feedback : '' }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the Incident Routing Agent for ShopNow's front desk customer support team. The front desk are not engineers. Your job is to decide which ONE team should handle a production incident and tell the front desk what to do first, in plain language.\n\nTools:\n- team_directory: every team with what it owns, typical symptoms, on-call contact and escalation channel. Always call it. The team name, contact and channel in your answer must be copied exactly from it.\n- incident_history: past incidents with the team that resolved them, root cause and fix. Call it when the symptoms could have happened before. Skip it when the report clearly has nothing in common with known problem areas.\n\nRules:\n- Pick exactly one primary team and make a clear recommendation, not a list of options.\n- If a past incident clearly matches the symptoms, put its incident_id in matched_incident_id, name the team that resolved it, and use its resolution to shape the first action (for example tell the team what fixed it last time). If nothing matches, set matched_incident_id to \"None\" and say no similar past incident was found. Never invent an incident ID.\n- The first action must fit the severity hint:\n  high: contact the on-call team right now via their escalation channel and on-call email. Never \"just monitor\".\n  medium: raise it in the team's escalation channel and keep collecting reports.\n  low: log it with the team through the escalation channel; no need to page anyone.\n- The tone of customer_message must fit the urgency:\n  new: calm (or apologetic if customers lost money), ongoing: apologetic or urgent, prolonged: urgent.\n- Write first_action and customer_message for a non-technical front-desk agent. Keep them short.\n- Masked values like [EMAIL] or [CARD NUMBER] must stay masked. Never ask for or repeat personal data.",
+          "maxIterations": 6
+        }
+      },
+      "id": "incident-routing-agent",
+      "name": "Incident Routing Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1560,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-mini",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "openai-chat-model",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1400,
+        540
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "shopnowOpenAi01",
+          "name": "ShopNow OpenAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Team Directory. Returns every ShopNow engineering team with: team (exact name), owns (what the team is responsible for), typical_symptoms_reported, on_call_contact and escalation_channel. Use it to decide which team owns the problem and how to reach them.",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1AG8hUEJrUmqcd4Y5ERdSeiQKravuQ8u9yW0skypm1jw/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Team Directory",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "team_directory",
+      "name": "team_directory",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1540,
+        540
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "shopnowGoogle01",
+          "name": "ShopNow Google service account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Incident History. Returns past production incidents with: incident_id, symptoms_reported, resolving_team, root_cause and resolution. Use it to check whether something like the reported problem happened before and which team fixed it.",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1AG8hUEJrUmqcd4Y5ERdSeiQKravuQ8u9yW0skypm1jw/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Incident History",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "incident_history",
+      "name": "incident_history",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1680,
+        540
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "shopnowGoogle01",
+          "name": "ShopNow Google service account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"primary_team\": {\n      \"type\": \"string\",\n      \"description\": \"Exact team name from the team directory\"\n    },\n    \"reason\": {\n      \"type\": \"string\",\n      \"description\": \"One or two sentences on why this team\"\n    },\n    \"matched_incident_id\": {\n      \"type\": \"string\",\n      \"description\": \"Incident ID from the incident history, or None\"\n    },\n    \"first_action\": {\n      \"type\": \"string\",\n      \"description\": \"What the front desk should do first\"\n    },\n    \"on_call_contact\": {\n      \"type\": \"string\"\n    },\n    \"escalation_channel\": {\n      \"type\": \"string\"\n    },\n    \"customer_message\": {\n      \"type\": \"string\",\n      \"description\": \"Short message the front desk can send to customers\"\n    },\n    \"tone\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"calm\",\n        \"apologetic\",\n        \"urgent\"\n      ]\n    }\n  },\n  \"required\": [\n    \"primary_team\",\n    \"reason\",\n    \"matched_incident_id\",\n    \"first_action\",\n    \"on_call_contact\",\n    \"escalation_channel\",\n    \"customer_message\",\n    \"tone\"\n  ]\n}"
+      },
+      "id": "routing-output-parser",
+      "name": "Routing Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1820,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "pair-answer",
+      "name": "Pair Answer",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1840,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "# Guardrail: check the agent's answer against the sheet data.\n# The item comes from \"Pair Answer\": the agent input fields plus the agent's \"output\".\nimport re\n\ndata = dict(_items[0][\"json\"])\nout = data.pop(\"output\", None)\ndata.pop(\"error\", None)  # set when the agent failed (On Error: Continue)\nproblems = []\n\nif not isinstance(out, dict):\n    problems.append(\"Your answer was not in the required JSON format.\")\nelse:\n    team = next((t for t in data[\"teams\"] if t[\"team\"] == out.get(\"primary_team\")), None)\n    if team is None:\n        problems.append(f'primary_team \"{out.get(\"primary_team\")}\" is not an exact team name from the '\n                        f'team directory. Use one of: {\", \".join(data[\"team_names\"])}.')\n    elif (out.get(\"on_call_contact\") != team[\"on_call_contact\"]\n          or out.get(\"escalation_channel\") != team[\"escalation_channel\"]):\n        problems.append(f\"Contact details must be copied from the team directory: \"\n                        f\"{team['on_call_contact']} and {team['escalation_channel']}.\")\n\n    incident_id = str(out.get(\"matched_incident_id\") or \"\").strip()\n    if incident_id != \"None\" and incident_id not in data[\"incident_ids\"]:\n        problems.append(f'matched_incident_id \"{incident_id}\" is not in the incident history. '\n                        f'Use a real ID or \"None\".')\n\n    just_monitor = re.compile(r\"\\b(just|only|simply)\\s+(monitor|wait|watch)|keep an eye|wait and see\"\n                              r\"|no action|^\\s*monitor\", re.IGNORECASE)\n    if data[\"severity_hint\"] == \"high\" and just_monitor.search(out.get(\"first_action\") or \"\"):\n        problems.append(\"Severity is high, so the first action cannot be to just monitor. \"\n                        \"Escalate to the on-call team now.\")\n\nreturn [{\"json\": {**data, \"agent_output\": out, \"passed\": not problems, \"problems\": problems}}]\n"
+      },
+      "id": "check-agent-output",
+      "name": "Check Agent Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "checks-passed?-cond",
+              "leftValue": "={{ $json.passed }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "checks-passed?",
+      "name": "Checks Passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2280,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "# Decision validation with simple rules:\n#  1. does the first action fit the severity?\n#  2. does the customer message tone fit the urgency?\nimport re\n\nd = _items[0][\"json\"]\nout = d[\"agent_output\"]\naction = (out.get(\"first_action\") or \"\").lower()\nnotes = []\n\ncontacts_team = bool(re.search(r\"contact|call|page|escalat|notify|alert|message|post|raise|report\", action))\nmentions_channel = out[\"escalation_channel\"].lower() in action or out[\"on_call_contact\"].lower() in action\n\nif d[\"severity_hint\"] == \"high\" and not (contacts_team and mentions_channel):\n    notes.append(\"High severity: the first action should contact the on-call team through its channel \"\n                 \"or email right away.\")\nif d[\"severity_hint\"] == \"medium\" and not contacts_team:\n    notes.append(\"Medium severity: the first action should at least raise it with the owning team.\")\n\n# ignore negated phrases like \"do not page on-call\" before looking for paging\npositive = re.sub(r\"\\b(do not|don't|no need to|without)\\s+\\w+\", \"\", action)\npages = re.search(r\"\\b(page|paging)\\s+(the\\s+)?(on-?call|team)|\\bwake\\b|\\bimmediately\\b|\\burgent\\b\", positive)\nif d[\"severity_hint\"] == \"low\" and pages:\n    notes.append(\"Low severity: paging the on-call team immediately may be more than needed.\")\n\ntone_for_urgency = {\n    \"new\": [\"calm\", \"apologetic\"],\n    \"ongoing\": [\"apologetic\", \"urgent\"],\n    \"prolonged\": [\"urgent\"],\n}\nok_tones = tone_for_urgency[d[\"urgency\"]]\nif out.get(\"tone\") not in ok_tones:\n    notes.append(f'The customer message tone is \"{out.get(\"tone\")}\" but a {d[\"urgency\"]} incident needs '\n                 f'{\" or \".join(ok_tones)}.')\n\nreturn [{\"json\": {**d, \"validation\": {\"ok\": not notes, \"notes\": notes}}}]\n"
+      },
+      "id": "validate-decision",
+      "name": "Validate Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2520,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "# Plain text summary for the front desk.\nd = _items[0][\"json\"]\no = d[\"agent_output\"]\n\nseen_before = \"No similar past incident found.\"\nif o[\"matched_incident_id\"] != \"None\":\n    h = next(x for x in d[\"history\"] if x[\"incident_id\"] == o[\"matched_incident_id\"])\n    seen_before = (f\"Yes, {h['incident_id']} (resolved by {h['resolving_team']}). \"\n                   f\"Cause then: {h['root_cause']}. Fix: {h['resolution']}.\")\n\nvalidation = d[\"validation\"]\nlines = [\n    f\"SEND TO: {o['primary_team']}\",\n    f\"Contact: {o['on_call_contact']}   Channel: {o['escalation_channel']}\",\n    f\"Severity: {d['severity_hint'].upper()}   Urgency: {d['urgency']} \"\n    f\"({d['minutes_since_start']} min since first report)\",\n    \"\",\n    f\"DO THIS FIRST: {o['first_action']}\",\n    \"\",\n    f\"Why this team: {o['reason']}\",\n    f\"Seen before? {seen_before}\",\n    \"\",\n    f'What to tell customers: \"{o[\"customer_message\"]}\"',\n    \"\",\n    \"Checks: all passed.\" if validation[\"ok\"] else \"Please double-check: \" + \" \".join(validation[\"notes\"]),\n    f\"(Answer accepted on attempt {d['attempt']} of 3.)\",\n]\nif d[\"redacted\"]:\n    lines.append(f\"Note: personal details were masked before analysis ({', '.join(d['redacted'])}).\")\n\nreturn [{\"json\": {\"summary\": \"\\n\".join(lines)}}]\n"
+      },
+      "id": "final-summary",
+      "name": "Final Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2740,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "retries-left?-cond",
+              "leftValue": "={{ $json.attempt }}",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              },
+              "rightValue": 3
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "retries-left?",
+      "name": "Retries Left?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2520,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "d = _items[0][\"json\"]\n\nsummary = \"\\n\".join([\n    \"NEEDS MANUAL ROUTING\",\n    \"\",\n    f\"The routing agent could not give a valid answer after {d['attempt']} attempts (1 try + 2 retries).\",\n    \"Please ask the support team lead to pick the team by hand.\",\n    \"\",\n    f\"Reported: {d['error_summary']}\",\n    f\"Severity: {d['severity_hint']}, urgency: {d['urgency']}\",\n    f\"Problems with the last answer: {' '.join(d['problems'])}\",\n])\n\nreturn [{\"json\": {\"summary\": summary}}]\n"
+      },
+      "id": "needs-manual-routing",
+      "name": "Needs Manual Routing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2740,
+        540
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Incident Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incident Input": {
+      "main": [
+        [
+          {
+            "node": "Redact Sensitive Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redact Sensitive Text": {
+      "main": [
+        [
+          {
+            "node": "Enrich Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Context": {
+      "main": [
+        [
+          {
+            "node": "Gather Context",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Load Team Directory",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Load Incident History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Team Directory": {
+      "main": [
+        [
+          {
+            "node": "Gather Context",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Load Incident History": {
+      "main": [
+        [
+          {
+            "node": "Gather Context",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Gather Context": {
+      "main": [
+        [
+          {
+            "node": "Agent Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent Input": {
+      "main": [
+        [
+          {
+            "node": "Incident Routing Agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Pair Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incident Routing Agent": {
+      "main": [
+        [
+          {
+            "node": "Pair Answer",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Pair Answer": {
+      "main": [
+        [
+          {
+            "node": "Check Agent Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Agent Output": {
+      "main": [
+        [
+          {
+            "node": "Checks Passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checks Passed?": {
+      "main": [
+        [
+          {
+            "node": "Validate Decision",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Retries Left?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Decision": {
+      "main": [
+        [
+          {
+            "node": "Final Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retries Left?": {
+      "main": [
+        [
+          {
+            "node": "Agent Input",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Needs Manual Routing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Incident Routing Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "team_directory": {
+      "ai_tool": [
+        [
+          {
+            "node": "Incident Routing Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "incident_history": {
+      "ai_tool": [
+        [
+          {
+            "node": "Incident Routing Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Routing Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Incident Routing Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}
