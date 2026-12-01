@@ -1,111 +1,48 @@
-# Telco Customer Churn Prediction
+# Invoice Approval Demo App
 
-End-to-end machine learning project to predict customer churn using a Decision Tree Classifier, served via a FastAPI REST API.
+A small invoice approval app used for live AI-in-SDLC demos. It is deliberately simple: a .NET 8 API, a plain web UI, and an in-memory store, so it runs with one command and no database.
 
-Github repo - [ankush-ksharma/churnPrediction_ML_EDA](https://github.com/ankush-ksharma/churnPrediction_ML_EDA)
-
-
-## Project Structure
+## Run it
 
 ```
-app.py                                     # FastAPI app exposing the /predict endpoint
-requirements.txt                           # Python dependencies
-sample_request.json                        # Example request payload for /predict
-data/
-  TelcoCustomerChurn.csv                   # Raw dataset
-  TelcoCustomerChurn - Data Dictionary.csv # Column descriptions
-model/
-  churn_pipeline.pkl                       # Trained scikit-learn pipeline (preprocessing + model)
-notebook/
-  Exploratory_Data_Analysis.ipynb          # EDA, feature engineering, and model training/tuning
-  Analysis.md                              # Written walkthrough of the notebook
+dotnet run --project backend/src/InvoiceApp.Api
 ```
 
-## Setup Instructions
+Open http://localhost:5000 and sign in:
 
-1. **Clone and set up a virtual environment**
+| User | Password | Role |
+| --- | --- | --- |
+| `demo.approver` | `ChangeMe123!` | Approver |
+| `demo.admin` | `ChangeMe123!` | Admin |
 
-   ```bash
-   python3 -m venv venv
-   source venv/bin/activate      # On Windows: venv\Scripts\activate
-   ```
+These are demo accounts for a local, in-memory app. They are not real credentials.
 
-2. **Install dependencies**
+## What it does
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+1. Create an invoice (it starts as a draft).
+2. Submit it for approval.
+3. An approver approves it, or rejects it with a reason.
 
-3. **Run the API server**
+Invoices move through Draft, Pending Approval, then Approved or Rejected.
 
-   ```bash
-   python app.py
-   ```
+## Tests
 
-   The server starts at `http://localhost:8000`.
-
-## Model
-
-The model is a Decision Tree Classifier trained on the [Telco Customer Churn dataset](data/TelcoCustomerChurn.csv). Details on data cleaning, EDA, feature engineering, and model selection are documented in [notebook/Analysis.md](notebook/Analysis.md).
-
-Evaluation is done using f1 score as there are class imbalance so accuracy will not be correct metrics.
-
-
-## Making Predictions
-
-Send a POST request to `/predict` with customer details as JSON (see [sample_request.json](sample_request.json) for the expected fields):
-
-```bash
-curl -X POST "http://127.0.0.1:8000/predict" -H "Content-Type: application/json" -d @sample_request.json            
+```
+dotnet test backend/InvoiceApp.sln
 ```
 
-Example response:
+## Project layout
 
-```json
-{
-  "prediction":"No",
-  "churn_probability":0.0108
-  }
 ```
-### Sample Data
-
-# Sample Curl Request
-```bash
-curl -X 'POST' \
-  'http://127.0.0.1:8000/predict' \
-  -H 'accept: application/json' \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "gender": "Female",
-    "SeniorCitizen": 0,
-    "Partner": "Yes",
-    "Dependents": "No",
-    "tenure": 1,
-    "PhoneService": "No",
-    "MultipleLines": "No phone service",
-    "InternetService": "DSL",
-    "OnlineSecurity": "No",
-    "OnlineBackup": "Yes",
-    "DeviceProtection": "No",
-    "TechSupport": "No",
-    "StreamingTV": "No",
-    "StreamingMovies": "No",
-    "Contract": "Month-to-month",
-    "PaperlessBilling": "Yes",
-    "PaymentMethod": "Electronic check",
-    "MonthlyCharges": 29.85,
-    "TotalCharges": 29.85
-}'
+backend/
+  src/InvoiceApp.Domain   business rules
+  src/InvoiceApp.Api      controllers, sign-in, web UI (wwwroot)
+  tests/InvoiceApp.Tests  xUnit tests
+docs/use-cases            short feature briefs
+AGENTS.md                 conventions for AI coding agents
 ```
 
-# Response
-```json
-{
-  "prediction": "Yes",
-  "churn_probability": 0.543
-}
-```
+## Use cases
 
-
-### Bonus
-I have done Hyperparamerter tuning, handled class imbalance in the decision tress, copared various model (each including their own hyberparameter traning)
+- [UC-1 Bulk invoice approval](docs/use-cases/UC-1-bulk-approval.md)
+- [UC-2 Partial approval](docs/use-cases/UC-2-partial-approval.md)

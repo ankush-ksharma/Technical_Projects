@@ -1,0 +1,77 @@
+{
+  "Version": 1,
+  "Hash": "uXsQCnq13qp6MbXXwNDvSjtnSab3YPepn02DfR2rm2Y=",
+  "Source": "InvoiceApp.Api",
+  "BasePath": "_content/InvoiceApp.Api",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [
+    {
+      "Name": "InvoiceApp.Api/wwwroot",
+      "Source": "InvoiceApp.Api",
+      "ContentRoot": "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/src/InvoiceApp.Api/wwwroot/",
+      "BasePath": "_content/InvoiceApp.Api",
+      "Pattern": "**"
+    }
+  ],
+  "Assets": [
+    {
+      "Identity": "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/src/InvoiceApp.Api/wwwroot/app.js",
+      "SourceId": "InvoiceApp.Api",
+      "SourceType": "Discovered",
+      "ContentRoot": "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/src/InvoiceApp.Api/wwwroot/",
+      "BasePath": "_content/InvoiceApp.Api",
+      "RelativePath": "app.js",
+      "AssetKind": "All",
+      "AssetMode": "All",
+      "AssetRole": "Primary",
+      "AssetMergeBehavior": "PreferTarget",
+      "AssetMergeSource": "",
+      "RelatedAsset": "",
+      "AssetTraitName": "",
+      "AssetTraitValue": "",
+      "CopyToOutputDirectory": "Never",
+      "CopyToPublishDirectory": "PreserveNewest",
+      "OriginalItemSpec": "wwwroot/app.js"
+    },
+    {
+      "Identity": "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/src/InvoiceApp.Api/wwwroot/index.html",
+      "SourceId": "InvoiceApp.Api",
+      "SourceType": "Discovered",
+      "ContentRoot": "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/src/InvoiceApp.Api/wwwroot/",
+      "BasePath": "_content/InvoiceApp.Api",
+      "RelativePath": "index.html",
+      "AssetKind": "All",
+      "AssetMode": "All",
+      "AssetRole": "Primary",
+      "AssetMergeBehavior": "PreferTarget",
+      "AssetMergeSource": "",
+      "RelatedAsset": "",
+      "AssetTraitName": "",
+      "AssetTraitValue": "",
+      "CopyToOutputDirectory": "Never",
+      "CopyToPublishDirectory": "PreserveNewest",
+      "OriginalItemSpec": "wwwroot/index.html"
+    },
+    {
+      "Identity": "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/src/InvoiceApp.Api/wwwroot/styles.css",
+      "SourceId": "InvoiceApp.Api",
+      "SourceType": "Discovered",
+      "ContentRoot": "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/src/InvoiceApp.Api/wwwroot/",
+      "BasePath": "_content/InvoiceApp.Api",
+      "RelativePath": "styles.css",
+      "AssetKind": "All",
+      "AssetMode": "All",
+      "AssetRole": "Primary",
+      "AssetMergeBehavior": "PreferTarget",
+      "AssetMergeSource": "",
+      "RelatedAsset": "",
+      "AssetTraitName": "",
+      "AssetTraitValue": "",
+      "CopyToOutputDirectory": "Never",
+      "CopyToPublishDirectory": "PreserveNewest",
+      "OriginalItemSpec": "wwwroot/styles.css"
+    }
+  ]
+}

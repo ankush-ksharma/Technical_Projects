@@ -1,0 +1,136 @@
+{
+  "format": 1,
+  "restore": {
+    "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/tests/InvoiceApp.Tests/InvoiceApp.Tests.csproj": {}
+  },
+  "projects": {
+    "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/src/InvoiceApp.Domain/InvoiceApp.Domain.csproj": {
+      "version": "1.0.0",
+      "restore": {
+        "projectUniqueName": "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/src/InvoiceApp.Domain/InvoiceApp.Domain.csproj",
+        "projectName": "InvoiceApp.Domain",
+        "projectPath": "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/src/InvoiceApp.Domain/InvoiceApp.Domain.csproj",
+        "packagesPath": "/Users/ankushsharma/.nuget/packages/",
+        "outputPath": "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/src/InvoiceApp.Domain/obj/",
+        "projectStyle": "PackageReference",
+        "configFilePaths": [
+          "/Users/ankushsharma/.nuget/NuGet/NuGet.Config"
+        ],
+        "originalTargetFrameworks": [
+          "net8.0"
+        ],
+        "sources": {
+          "https://api.nuget.org/v3/index.json": {}
+        },
+        "frameworks": {
+          "net8.0": {
+            "targetAlias": "net8.0",
+            "projectReferences": {}
+          }
+        },
+        "warningProperties": {
+          "warnAsError": [
+            "NU1605"
+          ]
+        }
+      },
+      "frameworks": {
+        "net8.0": {
+          "targetAlias": "net8.0",
+          "imports": [
+            "net461",
+            "net462",
+            "net47",
+            "net471",
+            "net472",
+            "net48",
+            "net481"
+          ],
+          "assetTargetFallback": true,
+          "warn": true,
+          "frameworkReferences": {
+            "Microsoft.NETCore.App": {
+              "privateAssets": "all"
+            }
+          },
+          "runtimeIdentifierGraphPath": "/opt/homebrew/Cellar/dotnet@8/8.0.132/libexec/sdk/8.0.132/PortableRuntimeIdentifierGraph.json"
+        }
+      }
+    },
+    "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/tests/InvoiceApp.Tests/InvoiceApp.Tests.csproj": {
+      "version": "1.0.0",
+      "restore": {
+        "projectUniqueName": "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/tests/InvoiceApp.Tests/InvoiceApp.Tests.csproj",
+        "projectName": "InvoiceApp.Tests",
+        "projectPath": "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/tests/InvoiceApp.Tests/InvoiceApp.Tests.csproj",
+        "packagesPath": "/Users/ankushsharma/.nuget/packages/",
+        "outputPath": "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/tests/InvoiceApp.Tests/obj/",
+        "projectStyle": "PackageReference",
+        "configFilePaths": [
+          "/Users/ankushsharma/.nuget/NuGet/NuGet.Config"
+        ],
+        "originalTargetFrameworks": [
+          "net8.0"
+        ],
+        "sources": {
+          "https://api.nuget.org/v3/index.json": {}
+        },
+        "frameworks": {
+          "net8.0": {
+            "targetAlias": "net8.0",
+            "projectReferences": {
+              "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/src/InvoiceApp.Domain/InvoiceApp.Domain.csproj": {
+                "projectPath": "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/src/InvoiceApp.Domain/InvoiceApp.Domain.csproj"
+              }
+            }
+          }
+        },
+        "warningProperties": {
+          "warnAsError": [
+            "NU1605"
+          ]
+        }
+      },
+      "frameworks": {
+        "net8.0": {
+          "targetAlias": "net8.0",
+          "dependencies": {
+            "Microsoft.NET.Test.Sdk": {
+              "target": "Package",
+              "version": "[17.11.1, )"
+            },
+            "coverlet.collector": {
+              "target": "Package",
+              "version": "[6.0.2, )"
+            },
+            "xunit": {
+              "target": "Package",
+              "version": "[2.9.2, )"
+            },
+            "xunit.runner.visualstudio": {
+              "target": "Package",
+              "version": "[2.8.2, )"
+            }
+          },
+          "imports": [
+            "net461",
+            "net462",
+            "net47",
+            "net471",
+            "net472",
+            "net48",
+            "net481"
+          ],
+          "assetTargetFallback": true,
+          "warn": true,
+          "frameworkReferences": {
+            "Microsoft.NETCore.App": {
+              "privateAssets": "all"
+            }
+          },
+          "runtimeIdentifierGraphPath": "/opt/homebrew/Cellar/dotnet@8/8.0.132/libexec/sdk/8.0.132/PortableRuntimeIdentifierGraph.json"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "Files": [
+    {
+      "Id": "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/src/InvoiceApp.Api/wwwroot/app.js",
+      "PackagePath": "staticwebassets/app.js"
+    },
+    {
+      "Id": "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/src/InvoiceApp.Api/wwwroot/index.html",
+      "PackagePath": "staticwebassets/index.html"
+    },
+    {
+      "Id": "/Users/ankushsharma/Library/CloudStorage/OneDrive-Nagarro/NAGP/Assignment3/ai-in-sdlc-assignment/backend/src/InvoiceApp.Api/wwwroot/styles.css",
+      "PackagePath": "staticwebassets/styles.css"
+    },
+    {
+      "Id": "obj/Debug/net8.0/staticwebassets/msbuild.InvoiceApp.Api.Microsoft.AspNetCore.StaticWebAssets.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssets.props"
+    },
+    {
+      "Id": "obj/Debug/net8.0/staticwebassets/msbuild.build.InvoiceApp.Api.props",
+      "PackagePath": "build\\InvoiceApp.Api.props"
+    },
+    {
+      "Id": "obj/Debug/net8.0/staticwebassets/msbuild.buildMultiTargeting.InvoiceApp.Api.props",
+      "PackagePath": "buildMultiTargeting\\InvoiceApp.Api.props"
+    },
+    {
+      "Id": "obj/Debug/net8.0/staticwebassets/msbuild.buildTransitive.InvoiceApp.Api.props",
+      "PackagePath": "buildTransitive\\InvoiceApp.Api.props"
+    }
+  ],
+  "ElementsToRemove": []
+}
