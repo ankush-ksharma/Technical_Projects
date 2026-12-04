@@ -5,6 +5,9 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx2
+from langchain_core.messages import ToolMessage
+from langchain_core.tools import StructuredTool
+from langchain_core.utils.function_calling import convert_to_openai_tool
 
 from jira_stories import agent, mcp
 from jira_stories.models import Story, StoryReport
@@ -17,7 +20,13 @@ class JiraStoriesTests(unittest.IsolatedAsyncioTestCase):
         adapter = MagicMock()
         adapter.list_tools = AsyncMock(return_value=[
             SimpleNamespace(name="getAccessibleAtlassianResources"),
-            SimpleNamespace(name="getJiraIssue"),
+            StructuredTool(
+                name="getJiraIssue", description="Get an issue",
+                args_schema={"type": "object", "properties": {
+                    "fields": {"type": "array", "items": {}}
+                }},
+                coroutine=AsyncMock(),
+            ),
             SimpleNamespace(name="editJiraIssue"),
         ])
         context = MagicMock()
@@ -35,6 +44,48 @@ class JiraStoriesTests(unittest.IsolatedAsyncioTestCase):
         authenticated = next(auth.auth_flow(request))
         self.assertEqual(authenticated.headers["Authorization"], "Basic dGVzdEBleGFtcGxlLmNvbTp0ZXN0LXRva2Vu")
         self.assertEqual([tool.name for tool in tools], ["getAccessibleAtlassianResources", "getJiraIssue"])
+        schema = convert_to_openai_tool(tools[1])["function"]["parameters"]
+        self.assertEqual(schema["properties"]["fields"]["items"]["type"], "string")
+
+    async def test_untyped_jira_fields_items_are_fixed_without_changing_invocation(self):
+        call = AsyncMock(return_value=("issue content", {"source": "jira"}))
+        original = StructuredTool(
+            name="getJiraIssue",
+            description="Get an issue",
+            args_schema={
+                "type": "object",
+                "properties": {
+                    "cloudId": {"type": "string"},
+                    "issueIdOrKey": {"type": "string"},
+                    "fields": {"type": "array", "items": {}},
+                    "properties": {"type": "array", "items": {}},
+                },
+                "required": ["cloudId", "issueIdOrKey"],
+            },
+            coroutine=call,
+            response_format="content_and_artifact",
+        )
+        tool = mcp._fix_jira_issue_fields_schema(original)
+        params = convert_to_openai_tool(tool)["function"]["parameters"]
+        self.assertEqual(params["properties"]["fields"]["items"], {"type": "string"})
+        self.assertEqual(params["properties"]["properties"]["items"], {"type": "string"})
+        self.assertEqual(original.args_schema["properties"]["fields"]["items"], {})
+        args = {"cloudId": "cloud-id", "issueIdOrKey": "PROJ-1", "fields": ["summary"]}
+        result = await tool.ainvoke({"type": "tool_call", "name": tool.name, "id": "call-1", "args": args})
+        call.assert_awaited_once_with(**args)
+        self.assertIsInstance(result, ToolMessage)
+        self.assertEqual(result.content, "issue content")
+        self.assertEqual(result.artifact, {"source": "jira"})
+
+    def test_typed_jira_fields_schema_is_preserved(self):
+        tool = StructuredTool(
+            name="getJiraIssue", description="Get an issue",
+            args_schema={"type": "object", "properties": {
+                "fields": {"type": "array", "items": {"type": "string"}}
+            }},
+            coroutine=AsyncMock(),
+        )
+        self.assertIs(mcp._fix_jira_issue_fields_schema(tool), tool)
 
     async def test_missing_allowed_tools_is_reported(self):
         context = MagicMock()

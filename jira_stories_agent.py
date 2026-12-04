@@ -14,6 +14,7 @@ For deployments, supply credentials through a secret manager, not source control
 Run:
     python jira_stories_agent.py PROJ-101 PROJ-102
     python jira_stories_agent.py PROJ-101 --json
+    python jira_list_stories.py PROJ  # list story IDs and titles in a project
 
 For reuse, import build_agent and fetch_stories from jira_stories.agent and
 StoryReport from jira_stories.models. Reuse a thread_id for follow-up questions.
