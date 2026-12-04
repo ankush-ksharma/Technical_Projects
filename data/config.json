@@ -1,0 +1,8 @@
+{
+  "needs_approval": ["request_checkin", "request_checkout", "place_order"],
+  "limits_per_request": {
+    "model_calls_per_agent": 5,
+    "runs_per_tool": 3,
+    "runs_per_specialist": 2
+  }
+}

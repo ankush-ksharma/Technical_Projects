@@ -7,13 +7,13 @@
         "approved": true
       }
     ],
-    "answer": "Your room-service order is confirmed: 1 veg sandwich and 1 coffee. Total: \u20b9270. It will be delivered to your room now.",
+    "answer": "Your room-service order has been placed for 08:30:\n\n- Veg Sandwich — ₹180\n- Coffee — ₹90\n\nTotal: ₹270.",
     "trace": [
       {
         "agent": "orchestrator",
         "event": "delegate",
         "to": "ask_kitchen_specialist",
-        "instruction": "Place a room-service order for the logged-in guest: 1 veg sandwich and 1 coffee, delivered to the guest's room. Current time is 2026-11-28 08:30. Present the required approval step to the guest/system."
+        "instruction": "Place a room-service order for the logged-in guest: one veg sandwich and one coffee, delivered to their room, at the current time 2026-11-28 08:30."
       },
       {
         "agent": "kitchen",
@@ -87,23 +87,24 @@
           "deliver_at": "2026-11-28 08:30",
           "guest_id": "G101",
           "room": "305"
-        }
+        },
+        "approved": true
       },
       {
         "agent": "kitchen",
         "event": "answer",
-        "text": "Room-service order placed and approved.\n\n- 1 \u00d7 Veg Sandwich \u2014 \u20b9180 (allergens: gluten, dairy)\n- 1 \u00d7 Coffee \u2014 \u20b990 (allergens: dairy)\n\nTotal: \u20b9270  \nOrder ID: ORD-001  \nDelivery: Guest\u2019s room, now (08:30)."
+        "text": "Room-service order placed successfully for 08:30.\n\n- 1 Veg Sandwich — ₹180 (allergens: gluten, dairy)\n- 1 Coffee — ₹90 (allergen: dairy)\n\nTotal: ₹270  \nOrder ID: ORD-001"
       },
       {
         "agent": "orchestrator",
         "event": "tool_result",
         "tool": "ask_kitchen_specialist",
-        "result": "Room-service order placed and approved.\n\n- 1 \u00d7 Veg Sandwich \u2014 \u20b9180 (allergens: gluten, dairy)\n- 1 \u00d7 Coffee \u2014 \u20b990 (allergens: dairy)\n\nTotal: \u20b9270  \nOrder ID: ORD-001  \nDelivery: Guest\u2019s room, now (08:30)."
+        "result": "The guest already approved place_order and it has been carried out.\nSpecialist's report: Room-service order placed successfully for 08:30.\n\n- 1 Veg Sandwich — ₹180 (allergens: gluten, dairy)\n- 1 Coffee — ₹90 (allergen: dairy)\n\nTotal: ₹270  \nOrder ID: ORD-001"
       },
       {
         "agent": "orchestrator",
         "event": "answer",
-        "text": "Your room-service order is confirmed: 1 veg sandwich and 1 coffee. Total: \u20b9270. It will be delivered to your room now."
+        "text": "Your room-service order has been placed for 08:30:\n\n- Veg Sandwich — ₹180\n- Coffee — ₹90\n\nTotal: ₹270."
       }
     ]
   }

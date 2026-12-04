@@ -7,13 +7,13 @@
         "approved": true
       }
     ],
-    "answer": "Your checkout is scheduled for tomorrow, 2026-11-29, at 07:00.",
+    "answer": "You’re checked out for tomorrow, 2026-11-29, at 07:00.",
     "trace": [
       {
         "agent": "orchestrator",
         "event": "delegate",
         "to": "ask_booking_specialist",
-        "instruction": "The logged-in guest requests checkout on 2026-11-29 at 07:00. Please process the checkout request and report the result. The system will present any required guest approval."
+        "instruction": "Check out the logged-in guest on 2026-11-29 at 07:00."
       },
       {
         "agent": "booking",
@@ -61,23 +61,24 @@
           "time": "2026-11-29 07:00",
           "guest_id": "G101",
           "room": "305"
-        }
+        },
+        "approved": true
       },
       {
         "agent": "booking",
         "event": "answer",
-        "text": "Checkout is scheduled for 2026-11-29 at 07:00 for room 305."
+        "text": "Your checkout for room 305 is scheduled for 2026-11-29 at 07:00."
       },
       {
         "agent": "orchestrator",
         "event": "tool_result",
         "tool": "ask_booking_specialist",
-        "result": "Checkout is scheduled for 2026-11-29 at 07:00 for room 305."
+        "result": "The guest already approved request_checkout and it has been carried out.\nSpecialist's report: Your checkout for room 305 is scheduled for 2026-11-29 at 07:00."
       },
       {
         "agent": "orchestrator",
         "event": "answer",
-        "text": "Your checkout is scheduled for tomorrow, 2026-11-29, at 07:00."
+        "text": "You’re checked out for tomorrow, 2026-11-29, at 07:00."
       }
     ]
   }

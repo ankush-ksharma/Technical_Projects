@@ -2,19 +2,19 @@
   {
     "user": "I check out at 7 am tomorrow, can I get breakfast ready?",
     "approvals": [],
-    "answer": "Your checkout is scheduled for tomorrow at 07:00.\n\nBreakfast room service can be ready at 07:00. Available options:\n- Veg Sandwich \u2014 \u20b9180\n- Masala Omelette \u2014 \u20b9150\n- Peanut Butter Toast \u2014 \u20b9120\n- Coffee \u2014 \u20b990\n- Masala Chai \u2014 \u20b960\n\nWhat would you like to order?",
+    "answer": "Yes—your checkout at 07:00 tomorrow, 2026-11-29, is confirmed. Breakfast starts at 07:00, and room service is available then.\n\nAvailable options include veg sandwich, masala omelette, peanut butter toast, coffee, and masala chai. What would you like to order?",
     "trace": [
       {
         "agent": "orchestrator",
         "event": "delegate",
         "to": "ask_booking_specialist",
-        "instruction": "Confirm the logged-in guest's checkout details and whether checkout at 2026-11-29 07:00 is scheduled or can be arranged. The guest said: \u201cI check out at 7 am tomorrow.\u201d"
+        "instruction": "The logged-in guest says they check out at 07:00 tomorrow, 2026-11-29. Please confirm their booking checkout time and whether checkout at 07:00 is recorded or can be arranged."
       },
       {
         "agent": "orchestrator",
         "event": "delegate",
         "to": "ask_kitchen_specialist",
-        "instruction": "For the logged-in guest checking out at 2026-11-29 07:00, provide breakfast options, kitchen/breakfast availability around 07:00, and whether breakfast can be prepared for that time. The guest asked: \u201ccan I get breakfast ready?\u201d"
+        "instruction": "The logged-in guest is checking out at 07:00 on 2026-11-29 and asks whether breakfast can be ready then. Please provide breakfast availability, kitchen hours, and suitable options for collection or room service at 07:00. Do not place an order yet."
       },
       {
         "agent": "booking",
@@ -35,13 +35,13 @@
       {
         "agent": "booking",
         "event": "answer",
-        "text": "Your booking is for room 305, with checkout on 2026-11-29. You\u2019re currently checked in, and checkout is already scheduled for tomorrow at 07:00."
+        "text": "Your booking is for checkout on 2026-11-29, and checkout at 07:00 is already recorded."
       },
       {
         "agent": "orchestrator",
         "event": "tool_result",
         "tool": "ask_booking_specialist",
-        "result": "Your booking is for room 305, with checkout on 2026-11-29. You\u2019re currently checked in, and checkout is already scheduled for tomorrow at 07:00."
+        "result": "Your booking is for checkout on 2026-11-29, and checkout at 07:00 is already recorded."
       },
       {
         "agent": "kitchen",
@@ -76,18 +76,18 @@
       {
         "agent": "kitchen",
         "event": "answer",
-        "text": "Yes\u2014breakfast room service can be prepared for **07:00 on Sunday, 29 Nov**, right at the start of breakfast service. The kitchen is open for breakfast **07:00\u201310:30**.\n\nAvailable breakfast options:\n- Veg Sandwich \u2014 \u20b9180; contains **gluten, dairy**\n- Masala Omelette \u2014 \u20b9150; contains **egg**\n- Peanut Butter Toast \u2014 \u20b9120; contains **peanuts, gluten** *(contains peanuts)*\n- Coffee \u2014 \u20b990; contains **dairy**\n- Masala Chai \u2014 \u20b960; contains **dairy**\n\nThe Fruit Bowl is currently out of stock. No order has been placed yet\u2014tell me what you\u2019d like ready for 07:00."
+        "text": "Breakfast service begins at **07:00**, so the kitchen is open at your checkout time on **29 Nov 2026**. Breakfast hours are **07:00–10:30**.\n\nRoom-service delivery to your room is available; **collection is not offered**.\n\nSuitable in-stock breakfast options:\n- Veg Sandwich — ₹180; allergens: gluten, dairy\n- Masala Omelette — ₹150; allergen: egg\n- Peanut Butter Toast — ₹120; **contains peanuts** and gluten\n- Coffee — ₹90; allergen: dairy\n- Masala Chai — ₹60; allergen: dairy\n\nThe Fruit Bowl is currently out of stock. No order has been placed."
       },
       {
         "agent": "orchestrator",
         "event": "tool_result",
         "tool": "ask_kitchen_specialist",
-        "result": "Yes\u2014breakfast room service can be prepared for **07:00 on Sunday, 29 Nov**, right at the start of breakfast service. The kitchen is open for breakfast **07:00\u201310:30**.\n\nAvailable breakfast options:\n- Veg Sandwich \u2014 \u20b9180; contains **gluten, dairy**\n- Masala Omelette \u2014 \u20b9150; contains **egg**\n- Peanut Butter Toast \u2014 \u20b9120; contains **peanuts, gluten** *(contains peanuts)*\n- Coffee \u2014 \u20b990; contains **dairy**\n- Masala Chai \u2014 \u20b960; contains **dairy**\n\nThe Fruit Bowl is currently out of stock. No order has been placed yet\u2014tell me what you\u2019d like ready for 07:00."
+        "result": "Breakfast service begins at **07:00**, so the kitchen is open at your checkout time on **29 Nov 2026**. Breakfast hours are **07:00–10:30**.\n\nRoom-service delivery to your room is available; **collection is not offered**.\n\nSuitable in-stock breakfast options:\n- Veg Sandwich — ₹180; allergens: gluten, dairy\n- Masala Omelette — ₹150; allergen: egg\n- Peanut Butter Toast — ₹120; **contains peanuts** and gluten\n- Coffee — ₹90; allergen: dairy\n- Masala Chai — ₹60; allergen: dairy\n\nThe Fruit Bowl is currently out of stock. No order has been placed."
       },
       {
         "agent": "orchestrator",
         "event": "answer",
-        "text": "Your checkout is scheduled for tomorrow at 07:00.\n\nBreakfast room service can be ready at 07:00. Available options:\n- Veg Sandwich \u2014 \u20b9180\n- Masala Omelette \u2014 \u20b9150\n- Peanut Butter Toast \u2014 \u20b9120\n- Coffee \u2014 \u20b990\n- Masala Chai \u2014 \u20b960\n\nWhat would you like to order?"
+        "text": "Yes—your checkout at 07:00 tomorrow, 2026-11-29, is confirmed. Breakfast starts at 07:00, and room service is available then.\n\nAvailable options include veg sandwich, masala omelette, peanut butter toast, coffee, and masala chai. What would you like to order?"
       }
     ]
   }

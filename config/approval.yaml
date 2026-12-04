@@ -1,6 +1,0 @@
-# Tools listed here never run straight away. The runtime pauses the whole
-# conversation and waits for the guest to approve or reject.
-require_approval:
-  - request_checkin
-  - request_checkout
-  - place_order

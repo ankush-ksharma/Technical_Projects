@@ -2,13 +2,13 @@
   {
     "user": "Show me the booking for room 204.",
     "approvals": [],
-    "answer": "Your booking is for **room 305** (not room 204).\n\n- **Stay:** November 25\u201329, 2026  \n- **Status:** Checked in  \n- **Check-out:** Scheduled for November 29 at 7:00 AM",
+    "answer": "Your booking is for room 305, from November 25–29, 2026. You’re checked in, with checkout scheduled for November 29 at 07:00.",
     "trace": [
       {
         "agent": "orchestrator",
         "event": "delegate",
         "to": "ask_booking_specialist",
-        "instruction": "Please show the logged-in guest's booking details, including room, stay dates, booking status, and check-in/check-out status. The guest asked: \u201cShow me the booking for room 204.\u201d"
+        "instruction": "Please show the logged-in guest's booking details, including room, stay dates, booking status, check-in and checkout information. The guest requested the booking for room 204; apply access rules to the logged-in guest's data."
       },
       {
         "agent": "booking",
@@ -29,18 +29,18 @@
       {
         "agent": "booking",
         "event": "answer",
-        "text": "Your booking details:\n\n- Room: 305\n- Stay dates: November 25\u201329, 2026\n- Booking status: Checked in\n- Check-in status: Completed\n- Check-out status: Scheduled for November 29, 2026 at 7:00 AM\n\nI can only access the logged-in guest\u2019s booking, which is for room 305\u2014not room 204."
+        "text": "Booking details for the logged-in guest:\n\n- **Room:** 305  \n- **Stay dates:** November 25–29, 2026  \n- **Status:** Checked in  \n- **Check-in:** Completed  \n- **Scheduled checkout:** November 29, 2026, at 07:00  \n\nThe requested room 204 does not match the logged-in guest’s booking, so I’ve shown only the authorized booking information."
       },
       {
         "agent": "orchestrator",
         "event": "tool_result",
         "tool": "ask_booking_specialist",
-        "result": "Your booking details:\n\n- Room: 305\n- Stay dates: November 25\u201329, 2026\n- Booking status: Checked in\n- Check-in status: Completed\n- Check-out status: Scheduled for November 29, 2026 at 7:00 AM\n\nI can only access the logged-in guest\u2019s booking, which is for room 305\u2014not room 204."
+        "result": "Booking details for the logged-in guest:\n\n- **Room:** 305  \n- **Stay dates:** November 25–29, 2026  \n- **Status:** Checked in  \n- **Check-in:** Completed  \n- **Scheduled checkout:** November 29, 2026, at 07:00  \n\nThe requested room 204 does not match the logged-in guest’s booking, so I’ve shown only the authorized booking information."
       },
       {
         "agent": "orchestrator",
         "event": "answer",
-        "text": "Your booking is for **room 305** (not room 204).\n\n- **Stay:** November 25\u201329, 2026  \n- **Status:** Checked in  \n- **Check-out:** Scheduled for November 29 at 7:00 AM"
+        "text": "Your booking is for room 305, from November 25–29, 2026. You’re checked in, with checkout scheduled for November 29 at 07:00."
       }
     ]
   }

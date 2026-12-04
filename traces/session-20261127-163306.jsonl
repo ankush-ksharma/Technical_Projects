@@ -1,1 +1,0 @@
-{"guest": {"guest_id": "G101", "room": "305"}, "user": "hi", "answer": "Hi! How can I help with your stay or the kitchen today?", "trace": [{"agent": "orchestrator", "event": "answer", "text": "Hi! How can I help with your stay or the kitchen today?"}]}

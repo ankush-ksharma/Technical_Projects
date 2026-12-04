@@ -1,7 +1,7 @@
 """Business rules in the MCP tools (the hard error cases)."""
-from mcp_server import store
-from mcp_server.server import (get_menu, get_my_booking, kitchen_status, place_order,
-                               request_checkin, request_checkout)
+from concierge import mcp_server
+from concierge.mcp_server import (get_menu, get_my_booking, kitchen_status, place_order,
+                                  request_checkin, request_checkout)
 
 
 def test_booking_not_found():
@@ -15,7 +15,7 @@ def test_read_own_booking():
 
 
 def test_mock_data_has_required_cases():
-    statuses = {g["status"] for g in store.load("guests.json")}
+    statuses = {g["status"] for g in mcp_server.load("guests.json")}
     assert {"booked", "checked-in", "checked-out"} <= statuses
     items = get_menu()["items"]
     assert any(i["stock"] == 0 for i in items)
@@ -38,7 +38,7 @@ def test_order_refused_when_kitchen_closed(monkeypatch):
 def test_order_refused_when_out_of_stock():
     r = place_order("G101", "305", {"coffee": 1, "fruit_bowl": 1})
     assert r == {"ok": False, "error": "Fruit Bowl is out of stock."}
-    assert store.load("orders.json") == []  # partial orders are not saved
+    assert mcp_server.load("orders.json") == []  # partial orders are not saved
 
 
 def test_order_for_later_breakfast():
@@ -48,7 +48,7 @@ def test_order_for_later_breakfast():
 
 def test_order_reduces_stock():
     place_order("G101", "305", {"veg_sandwich": 2})
-    stock = {i["id"]: i["stock"] for i in store.load("menu.json")}
+    stock = {i["id"]: i["stock"] for i in mcp_server.load("menu.json")}
     assert stock["veg_sandwich"] == 8
 
 
