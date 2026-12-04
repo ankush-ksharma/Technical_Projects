@@ -4,6 +4,8 @@ from contextlib import redirect_stdout
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx2
+
 from jira_stories import agent, mcp
 from jira_stories.models import Story, StoryReport
 from jira_stories.output import render
@@ -14,26 +16,65 @@ class JiraStoriesTests(unittest.IsolatedAsyncioTestCase):
     async def test_tool_discovery_exposes_only_allowed_tools(self):
         adapter = MagicMock()
         adapter.list_tools = AsyncMock(return_value=[
-            SimpleNamespace(name="jira_get_issue"),
-            SimpleNamespace(name="jira_search"),
-            SimpleNamespace(name="jira_update_issue"),
+            SimpleNamespace(name="getAccessibleAtlassianResources"),
+            SimpleNamespace(name="getJiraIssue"),
+            SimpleNamespace(name="editJiraIssue"),
         ])
         context = MagicMock()
         context.__aenter__ = AsyncMock(return_value=adapter)
         context.__aexit__ = AsyncMock(return_value=None)
-        with patch.object(mcp, "Client"), patch.object(mcp, "MCPAdapter", return_value=context):
+        with (
+            patch.dict("os.environ", {"JIRA_USERNAME": "test@example.com", "JIRA_API_TOKEN": "test-token"}),
+            patch.object(mcp, "Client") as client,
+            patch.object(mcp, "MCPAdapter", return_value=context),
+        ):
             tools = await mcp.load_jira_tools()
-        self.assertEqual([tool.name for tool in tools], ["jira_get_issue", "jira_search"])
+        self.assertEqual(client.call_args.args, ("https://mcp.atlassian.com/v2/mcp",))
+        auth = client.call_args.kwargs["auth"]
+        request = httpx2.Request("GET", "https://mcp.atlassian.com/v2/mcp")
+        authenticated = next(auth.auth_flow(request))
+        self.assertEqual(authenticated.headers["Authorization"], "Basic dGVzdEBleGFtcGxlLmNvbTp0ZXN0LXRva2Vu")
+        self.assertEqual([tool.name for tool in tools], ["getAccessibleAtlassianResources", "getJiraIssue"])
 
     async def test_missing_allowed_tools_is_reported(self):
         context = MagicMock()
         context.__aenter__ = AsyncMock(return_value=SimpleNamespace(
-            list_tools=AsyncMock(return_value=[SimpleNamespace(name="jira_update_issue")])
+            list_tools=AsyncMock(return_value=[SimpleNamespace(name="getJiraIssue")])
         ))
         context.__aexit__ = AsyncMock(return_value=None)
-        with patch.object(mcp, "Client"), patch.object(mcp, "MCPAdapter", return_value=context):
-            with self.assertRaisesRegex(RuntimeError, "None of"):
+        with (
+            patch.dict("os.environ", {"JIRA_USERNAME": "test@example.com", "JIRA_API_TOKEN": "test-token"}),
+            patch.object(mcp, "Client"),
+            patch.object(mcp, "MCPAdapter", return_value=context),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "getAccessibleAtlassianResources"):
                 await mcp.load_jira_tools()
+
+    def test_api_token_config(self):
+        env = {
+            "OPENAI_API_KEY": "test", "JIRA_URL": "https://example.atlassian.net",
+            "JIRA_USERNAME": "test@example.com", "JIRA_API_TOKEN": "test-token",
+        }
+        with patch.dict("os.environ", env, clear=True):
+            mcp.check_config()
+
+    def test_api_token_config_reports_missing_jira_credentials(self):
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}, clear=True):
+            with self.assertRaisesRegex(SystemExit, "JIRA_URL.*JIRA_USERNAME.*JIRA_API_TOKEN"):
+                mcp.check_config()
+
+    async def test_agent_prompt_uses_configured_jira_site(self):
+        with (
+            patch.dict("os.environ", {"JIRA_URL": "https://example.atlassian.net"}, clear=True),
+            patch.object(agent, "load_jira_tools", new_callable=AsyncMock, return_value=[]),
+            patch.object(agent, "ChatOpenAI"),
+            patch.object(agent, "create_agent") as create,
+        ):
+            await agent.build_agent()
+        prompt = create.call_args.kwargs["system_prompt"]
+        self.assertIn("getAccessibleAtlassianResources", prompt)
+        self.assertIn("getJiraIssue", prompt)
+        self.assertIn("https://example.atlassian.net", prompt)
 
     async def test_fetch_normalizes_ids_and_uses_thread(self):
         report = StoryReport(stories=[Story(key="PROJ-1", found=True)])

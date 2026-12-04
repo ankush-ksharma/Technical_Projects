@@ -16,10 +16,11 @@ ISSUE_KEY = re.compile(r"^[A-Z][A-Z0-9_]+-\d+$")
 
 SYSTEM_PROMPT = """You are a JIRA assistant that fetches user stories by issue ID.
 
-- For each issue ID the user gives you, call jira_get_issue once, asking only for the fields you need:
-  fields="summary,description,status,priority,assignee,reporter,labels,issuetype,parent,components,fixVersions"
+- Call getAccessibleAtlassianResources to find the cloudId for the configured Jira site.
+  Match the site URL exactly, ignoring a trailing slash. If it is not accessible or the match
+  is ambiguous, report the error for each requested ID; do not choose a different site.
+- For each issue ID the user gives you, call getJiraIssue once with that cloudId.
 - Acceptance criteria are usually inside the description. If there are none, leave the list empty.
-- Only use jira_search if the user asks for a JQL search.
 - Never guess or invent story content. If a tool returns an error for an ID, set found=false and put the reason in error.
 """
 
@@ -33,7 +34,7 @@ async def build_agent():
     return create_agent(
         ChatOpenAI(**settings),
         tools,
-        system_prompt=SYSTEM_PROMPT,
+        system_prompt=f"{SYSTEM_PROMPT}\nConfigured Jira site URL: {os.environ['JIRA_URL']}",
         response_format=StoryReport,
         middleware=[
             ModelCallLimitMiddleware(run_limit=8),

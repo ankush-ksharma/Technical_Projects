@@ -1,52 +1,31 @@
-"""Configuration and read-only tool discovery for the Jira MCP server."""
+"""Configuration and read-only tool discovery for Atlassian's MCP server."""
 
 import os
-import shutil
 import sys
 
+import httpx2
 from fastmcp.client import Client
 from langchain.mcp import MCPAdapter
 
-ALLOWED_TOOLS = {"jira_get_issue", "jira_search"}
-JIRA_ENV_KEYS = [
-    "JIRA_URL", "JIRA_USERNAME", "JIRA_API_TOKEN", "JIRA_PERSONAL_TOKEN",
-    "JIRA_SSL_VERIFY", "JIRA_PROJECTS_FILTER",
-]
+MCP_URL = "https://mcp.atlassian.com/v2/mcp"
+ALLOWED_TOOLS = {"getAccessibleAtlassianResources", "getJiraIssue"}
 
 
 def check_config():
-    missing = [k for k in ("OPENAI_API_KEY", "JIRA_URL") if not os.getenv(k)]
-    if not (os.getenv("JIRA_API_TOKEN") or os.getenv("JIRA_PERSONAL_TOKEN")):
-        missing.append("JIRA_API_TOKEN (or JIRA_PERSONAL_TOKEN)")
-    if os.getenv("JIRA_API_TOKEN") and not os.getenv("JIRA_USERNAME") and not os.getenv("JIRA_PERSONAL_TOKEN"):
-        missing.append("JIRA_USERNAME (your Atlassian email, needed together with JIRA_API_TOKEN)")
+    missing = [
+        k for k in ("OPENAI_API_KEY", "JIRA_URL", "JIRA_USERNAME", "JIRA_API_TOKEN")
+        if not os.getenv(k)
+    ]
     if missing:
         sys.exit(f"Set these in your .env file or environment: {missing}")
-    if not shutil.which("uvx"):
-        sys.exit("uvx not found. Install uv: https://docs.astral.sh/uv/")
-
-
-def mcp_config():
-    return {
-        "mcpServers": {
-            "jira": {
-                "command": "uvx",
-                "args": ["mcp-atlassian"],
-                "env": {
-                    **{k: os.environ[k] for k in JIRA_ENV_KEYS if os.getenv(k)},
-                    "PATH": os.environ["PATH"],
-                    "HOME": os.environ.get("HOME", ""),
-                },
-            }
-        }
-    }
 
 
 async def load_jira_tools():
-    # The server uses the legacy MCP handshake; the returned tools retain the client.
-    async with MCPAdapter(Client(mcp_config(), mode="legacy")) as adapter:
+    auth = httpx2.BasicAuth(os.environ["JIRA_USERNAME"], os.environ["JIRA_API_TOKEN"])
+    async with MCPAdapter(Client(MCP_URL, auth=auth)) as adapter:
         all_tools = await adapter.list_tools()
     tools = [t for t in all_tools if t.name in ALLOWED_TOOLS]
-    if not tools:
-        raise RuntimeError(f"None of {sorted(ALLOWED_TOOLS)} found. Server tools: {sorted(t.name for t in all_tools)}")
+    missing = ALLOWED_TOOLS - {t.name for t in tools}
+    if missing:
+        raise RuntimeError(f"Required Atlassian MCP tools unavailable: {sorted(missing)}")
     return tools

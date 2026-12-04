@@ -5,9 +5,11 @@ Setup:
     conda activate jira-langgraph
     pip install "langchain[mcp]>=1.4.0" langchain-openai python-dotenv
 
-Set OPENAI_API_KEY, JIRA_URL, JIRA_USERNAME and JIRA_API_TOKEN in .env.
-For Jira Server/Data Center, use JIRA_PERSONAL_TOKEN instead of username and token.
-Install uv so the MCP server can be started with uvx.
+Set OPENAI_API_KEY, JIRA_URL, JIRA_USERNAME (Atlassian email) and JIRA_API_TOKEN
+in the environment or .env. The token must have Atlassian MCP Jira read access,
+and your organization must allow MCP API-token authentication.
+This hosted server is for Atlassian Cloud, not Jira Server/Data Center.
+For deployments, supply credentials through a secret manager, not source control.
 
 Run:
     python jira_stories_agent.py PROJ-101 PROJ-102
@@ -39,7 +41,7 @@ from langchain_core._api import LangChainBetaWarning
 warnings.filterwarnings("ignore", category=LangChainBetaWarning)
 
 from jira_stories.agent import ISSUE_KEY, SYSTEM_PROMPT, build_agent, fetch_stories  # noqa: E402
-from jira_stories.mcp import ALLOWED_TOOLS, JIRA_ENV_KEYS, check_config, mcp_config  # noqa: E402
+from jira_stories.mcp import ALLOWED_TOOLS, MCP_URL, check_config  # noqa: E402
 from jira_stories.models import Story, StoryReport  # noqa: E402
 from jira_stories.output import render  # noqa: E402
 
