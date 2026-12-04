@@ -11,4 +11,5 @@ summary = "\n".join([
     f"Problems with the last answer: {' '.join(d['problems'])}",
 ])
 
-return [{"json": {"summary": summary}}]
+# "output" is what the Chat Trigger shows; two trailing spaces = line break in its Markdown
+return [{"json": {"summary": summary, "output": summary.replace("\n", "  \n")}}]

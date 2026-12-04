@@ -7,7 +7,7 @@ plain-text summary.
 
 ```mermaid
 flowchart TD
-    A["Incident input"] --> B["Redact"]
+    A["Incident input (manual or chat)"] --> B["Redact"]
     B --> C["Enrich"]
     C --> D["AI Agent with 2 sheet tools"]
     D --> E{"Checks OK?"}
@@ -23,13 +23,12 @@ flowchart TD
 | Deliverable (from the assignment) | Where |
 |---|---|
 | JSON export of the workflow | `workflow/incident_router.json` |
-| Short demo video | to record, script in [docs/DEMO.md](docs/DEMO.md) |
 
 What's in the workflow:
 
 | Assignment step | Node(s) |
 |---|---|
-| 1. Input collection (Manual Trigger) | Start, Incident Input |
+| 1. Input collection (Manual Trigger) | Start, Incident Input (plus an optional front-desk chat: Incident Chat, Parse Chat Message) |
 | 2. Redact sensitive text (Code) | Redact Sensitive Text |
 | 3. Context enrichment (severity_hint, urgency) | Enrich Context |
 | 4. Agent with Team Directory and Incident History tools | Incident Routing Agent, `team_directory`, `incident_history` |
@@ -44,6 +43,9 @@ First time (details in [docs/SETUP.md](docs/SETUP.md)):
 2. `cp .env.example .env` and fill it in.
 3. `./setup.sh`, then open http://localhost:5678.
 
+The front desk can also use the chat page at http://localhost:5678/webhook/8d3f6c2a-5b1e-4f7a-9c0d-2e6b4a1f7c35/chat: they send the report in one message and get the
+summary back. See [docs/WORKFLOW.md](docs/WORKFLOW.md#two-ways-to-start).
+
 After that:
 ```bash
 docker-compose up -d     # start
@@ -56,4 +58,3 @@ docker-compose stop      # stop
 |---|---|
 | [docs/WORKFLOW.md](docs/WORKFLOW.md) | every node, redaction, thresholds, agent, checks, retry, validation |
 | [docs/SETUP.md](docs/SETUP.md) | Google Sheet, service account, `.env`, Docker, troubleshooting |
-| [docs/DEMO.md](docs/DEMO.md) | demo video script, test inputs, tested results |

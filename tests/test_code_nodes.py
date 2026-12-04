@@ -105,3 +105,18 @@ def test_final_summary_and_manual_routing():
 
     failed = run("check_output.py", {**prepared(), "attempt": 3, "output": {**GOOD, "primary_team": "X"}})
     assert run("manual_routing.py", failed)["summary"].startswith("NEEDS MANUAL ROUTING")
+
+
+def test_parse_chat_message():
+    r = run("parse_chat.py", {"chatInput": "What happened: Customers say checkout fails: card declined\n"
+                                            "Error message: none\nCustomers affected: about 300\n"
+                                            "Minutes since first report: 1.5 hours"})
+    assert r["error_summary"] == "Customers say checkout fails: card declined"
+    assert r["specific_error"] == "" and r["users_affected"] == "about 300"
+    assert r["minutes_since_start"] == 90 and r["complete"]
+
+    # an unlabeled sentence with a colon stays in the summary instead of becoming another field
+    r = run("parse_chat.py", {"chatInput": "Customers say search is empty: even for shoes"})
+    assert r["error_summary"] == "Customers say search is empty: even for shoes"
+    assert not r["complete"] and r["missing"] == ["Customers affected", "Minutes since first report"]
+    assert "Missing: Customers affected, Minutes since first report" in run("ask_for_details.py", r)["output"]

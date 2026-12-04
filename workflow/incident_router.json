@@ -15,6 +15,91 @@
     },
     {
       "parameters": {
+        "public": true,
+        "mode": "hostedChat",
+        "authentication": "none",
+        "initialMessages": "Hi! Tell me about the incident and I'll say which team should handle it and what to do first.\nSend everything in one message, one item per line (Shift+Enter starts a new line):\nWhat happened: ... | Error message: ... (optional) | Customers affected: ... | Minutes since first report: ...",
+        "options": {
+          "title": "ShopNow Incident Router",
+          "subtitle": "Which team should handle this incident, and what should I do first?",
+          "inputPlaceholder": "What happened: ...",
+          "responseMode": "lastNode"
+        }
+      },
+      "id": "incident-chat",
+      "name": "Incident Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -220,
+        60
+      ],
+      "webhookId": "8d3f6c2a-5b1e-4f7a-9c0d-2e6b4a1f7c35"
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "# Turn one chat message into the same 4 fields the Manual Trigger path sets in Incident Input.\n# Expected format, one item per line (labels are not case-sensitive):\n#   What happened: ...\n#   Error message: ...            (optional)\n#   Customers affected: ...\n#   Minutes since first report: ...\n# Lines without a known label are treated as part of \"What happened\".\nimport re\n\ntext = str(_items[0][\"json\"].get(\"chatInput\") or \"\")\n\n# the whole label must match, so a sentence like \"Customers say checkout fails: ...\" stays in the summary\nLABELS = [\n    (\"error_summary\", r\"what happened|what is happening|error summary|summary|report|problem|issue|incident\"),\n    (\"specific_error\", r\"(specific |exact )?error( message)?|message customers see\"),\n    (\"users_affected\", r\"(customers|users|people)( affected)?|affected|how many( affected)?\"),\n    (\"minutes_since_start\", r\"minutes( since (the )?(first report|start|started))?|since first report|how long\"),\n]\n\nfields = {\"error_summary\": [], \"specific_error\": [], \"users_affected\": [], \"minutes_since_start\": []}\nfor line in text.splitlines():\n    line = line.strip().lstrip(\"-*\u2022 \").strip()\n    if not line:\n        continue\n    key = None\n    match = re.match(r\"([A-Za-z][A-Za-z ']{1,40}?)\\s*(\\([^)]*\\))?\\s*:\\s*(.*)\", line)\n    if match:\n        label = match.group(1).strip()\n        key = next((k for k, pattern in LABELS if re.fullmatch(pattern, label, re.I)), None)\n    if key:\n        fields[key].append(match.group(3).strip())\n    else:\n        fields[\"error_summary\"].append(line)\n\nvalues = {k: \" \".join(v).strip() for k, v in fields.items()}\nif values[\"specific_error\"].lower() in (\"none\", \"n/a\", \"na\", \"-\", \"no\", \"unknown\"):\n    values[\"specific_error\"] = \"\"\n\nminutes = None\nnumber = re.search(r\"\\d+(?:\\.\\d+)?\", values[\"minutes_since_start\"])\nif number:\n    minutes = float(number.group())\n    if re.search(r\"\\b(h|hr|hrs|hour|hours)\\b\", values[\"minutes_since_start\"], re.I):\n        minutes *= 60\n    minutes = int(minutes) if minutes == int(minutes) else minutes\n\nmissing = []\nif not values[\"error_summary\"]:\n    missing.append(\"What happened\")\nif not values[\"users_affected\"]:\n    missing.append(\"Customers affected\")\nif minutes is None:\n    missing.append(\"Minutes since first report\")\n\nreturn [{\"json\": {\n    \"error_summary\": values[\"error_summary\"],\n    \"specific_error\": values[\"specific_error\"],\n    \"users_affected\": values[\"users_affected\"],\n    \"minutes_since_start\": minutes,\n    \"complete\": not missing,\n    \"missing\": missing,\n}}]\n"
+      },
+      "id": "parse-chat-message",
+      "name": "Parse Chat Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "details-complete?-cond",
+              "leftValue": "={{ $json.complete }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "details-complete?",
+      "name": "Details Complete?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        220,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "# Chat reply when the message is missing a required field. Nothing is sent to the agent.\nd = _items[0][\"json\"]\n\nlines = [\n    f\"I need a little more before I can route this. Missing: {', '.join(d['missing'])}.\",\n    \"\",\n    \"Please send the whole report again in this format (Shift+Enter starts a new line):\",\n    \"\",\n    \"What happened: (what customers or colleagues reported)\",\n    \"Error message: (exact text customers see, or none)\",\n    \"Customers affected: (for example: about 300, a handful, everyone)\",\n    \"Minutes since first report: (for example: 25)\",\n]\n\n# two trailing spaces = line break in the chat window's Markdown\nreturn [{\"json\": {\"output\": \"  \\n\".join(lines)}}]\n"
+      },
+      "id": "ask-for-details",
+      "name": "Ask For Details",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        -100
+      ]
+    },
+    {
+      "parameters": {
         "assignments": {
           "assignments": [
             {
@@ -373,7 +458,7 @@
     {
       "parameters": {
         "language": "pythonNative",
-        "pythonCode": "# Plain text summary for the front desk.\nd = _items[0][\"json\"]\no = d[\"agent_output\"]\n\nseen_before = \"No similar past incident found.\"\nif o[\"matched_incident_id\"] != \"None\":\n    h = next(x for x in d[\"history\"] if x[\"incident_id\"] == o[\"matched_incident_id\"])\n    seen_before = (f\"Yes, {h['incident_id']} (resolved by {h['resolving_team']}). \"\n                   f\"Cause then: {h['root_cause']}. Fix: {h['resolution']}.\")\n\nvalidation = d[\"validation\"]\nlines = [\n    f\"SEND TO: {o['primary_team']}\",\n    f\"Contact: {o['on_call_contact']}   Channel: {o['escalation_channel']}\",\n    f\"Severity: {d['severity_hint'].upper()}   Urgency: {d['urgency']} \"\n    f\"({d['minutes_since_start']} min since first report)\",\n    \"\",\n    f\"DO THIS FIRST: {o['first_action']}\",\n    \"\",\n    f\"Why this team: {o['reason']}\",\n    f\"Seen before? {seen_before}\",\n    \"\",\n    f'What to tell customers: \"{o[\"customer_message\"]}\"',\n    \"\",\n    \"Checks: all passed.\" if validation[\"ok\"] else \"Please double-check: \" + \" \".join(validation[\"notes\"]),\n    f\"(Answer accepted on attempt {d['attempt']} of 3.)\",\n]\nif d[\"redacted\"]:\n    lines.append(f\"Note: personal details were masked before analysis ({', '.join(d['redacted'])}).\")\n\nreturn [{\"json\": {\"summary\": \"\\n\".join(lines)}}]\n"
+        "pythonCode": "# Plain text summary for the front desk.\nd = _items[0][\"json\"]\no = d[\"agent_output\"]\n\nseen_before = \"No similar past incident found.\"\nif o[\"matched_incident_id\"] != \"None\":\n    h = next(x for x in d[\"history\"] if x[\"incident_id\"] == o[\"matched_incident_id\"])\n    seen_before = (f\"Yes, {h['incident_id']} (resolved by {h['resolving_team']}). \"\n                   f\"Cause then: {h['root_cause']}. Fix: {h['resolution']}.\")\n\nvalidation = d[\"validation\"]\nlines = [\n    f\"SEND TO: {o['primary_team']}\",\n    f\"Contact: {o['on_call_contact']}   Channel: {o['escalation_channel']}\",\n    f\"Severity: {d['severity_hint'].upper()}   Urgency: {d['urgency']} \"\n    f\"({d['minutes_since_start']} min since first report)\",\n    \"\",\n    f\"DO THIS FIRST: {o['first_action']}\",\n    \"\",\n    f\"Why this team: {o['reason']}\",\n    f\"Seen before? {seen_before}\",\n    \"\",\n    f'What to tell customers: \"{o[\"customer_message\"]}\"',\n    \"\",\n    \"Checks: all passed.\" if validation[\"ok\"] else \"Please double-check: \" + \" \".join(validation[\"notes\"]),\n    f\"(Answer accepted on attempt {d['attempt']} of 3.)\",\n]\nif d[\"redacted\"]:\n    lines.append(f\"Note: personal details were masked before analysis ({', '.join(d['redacted'])}).\")\n\n# \"output\" is what the Chat Trigger shows; two trailing spaces = line break in its Markdown\nreturn [{\"json\": {\"summary\": \"\\n\".join(lines), \"output\": \"  \\n\".join(lines)}}]\n"
       },
       "id": "final-summary",
       "name": "Final Summary",
@@ -420,7 +505,7 @@
     {
       "parameters": {
         "language": "pythonNative",
-        "pythonCode": "d = _items[0][\"json\"]\n\nsummary = \"\\n\".join([\n    \"NEEDS MANUAL ROUTING\",\n    \"\",\n    f\"The routing agent could not give a valid answer after {d['attempt']} attempts (1 try + 2 retries).\",\n    \"Please ask the support team lead to pick the team by hand.\",\n    \"\",\n    f\"Reported: {d['error_summary']}\",\n    f\"Severity: {d['severity_hint']}, urgency: {d['urgency']}\",\n    f\"Problems with the last answer: {' '.join(d['problems'])}\",\n])\n\nreturn [{\"json\": {\"summary\": summary}}]\n"
+        "pythonCode": "d = _items[0][\"json\"]\n\nsummary = \"\\n\".join([\n    \"NEEDS MANUAL ROUTING\",\n    \"\",\n    f\"The routing agent could not give a valid answer after {d['attempt']} attempts (1 try + 2 retries).\",\n    \"Please ask the support team lead to pick the team by hand.\",\n    \"\",\n    f\"Reported: {d['error_summary']}\",\n    f\"Severity: {d['severity_hint']}, urgency: {d['urgency']}\",\n    f\"Problems with the last answer: {' '.join(d['problems'])}\",\n])\n\n# \"output\" is what the Chat Trigger shows; two trailing spaces = line break in its Markdown\nreturn [{\"json\": {\"summary\": summary, \"output\": summary.replace(\"\\n\", \"  \\n\")}}]\n"
       },
       "id": "needs-manual-routing",
       "name": "Needs Manual Routing",
@@ -438,6 +523,46 @@
         [
           {
             "node": "Incident Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incident Chat": {
+      "main": [
+        [
+          {
+            "node": "Parse Chat Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Chat Message": {
+      "main": [
+        [
+          {
+            "node": "Details Complete?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Details Complete?": {
+      "main": [
+        [
+          {
+            "node": "Redact Sensitive Text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask For Details",
             "type": "main",
             "index": 0
           }

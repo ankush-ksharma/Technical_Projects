@@ -28,4 +28,5 @@ lines = [
 if d["redacted"]:
     lines.append(f"Note: personal details were masked before analysis ({', '.join(d['redacted'])}).")
 
-return [{"json": {"summary": "\n".join(lines)}}]
+# "output" is what the Chat Trigger shows; two trailing spaces = line break in its Markdown
+return [{"json": {"summary": "\n".join(lines), "output": "  \n".join(lines)}}]

@@ -15,6 +15,14 @@ HERE = Path(__file__).parent
 WORKFLOW_ID = "shopnowIncident1"
 OPENAI_CRED = {"id": "shopnowOpenAi01", "name": "ShopNow OpenAI"}
 GOOGLE_CRED = {"id": "shopnowGoogle01", "name": "ShopNow Google service account"}
+CHAT_WEBHOOK_ID = "8d3f6c2a-5b1e-4f7a-9c0d-2e6b4a1f7c35"  # fixed, so the chat URL never changes
+
+CHAT_WELCOME = "\n".join([
+    "Hi! Tell me about the incident and I'll say which team should handle it and what to do first.",
+    "Send everything in one message, one item per line (Shift+Enter starts a new line):",
+    "What happened: ... | Error message: ... (optional) | Customers affected: ... | "
+    "Minutes since first report: ...",
+])
 
 
 def read_env():
@@ -88,6 +96,23 @@ def build(env):
 
     nodes = [
         node("Start", "n8n-nodes-base.manualTrigger", 1, [0, 300], {}),
+        # second way in: a chat page for the front desk, see docs/WORKFLOW.md
+        node("Incident Chat", "@n8n/n8n-nodes-langchain.chatTrigger", 1.4, [-220, 60], {
+            "public": True,
+            "mode": "hostedChat",
+            "authentication": "none",
+            "initialMessages": CHAT_WELCOME,
+            "options": {
+                "title": "ShopNow Incident Router",
+                "subtitle": "Which team should handle this incident, and what should I do first?",
+                "inputPlaceholder": "What happened: ...",
+                "responseMode": "lastNode",
+            },
+        }, webhookId=CHAT_WEBHOOK_ID),
+        code_node("Parse Chat Message", [0, 60], "parse_chat.py"),
+        if_node("Details Complete?", [220, 60], "={{ $json.complete }}",
+                {"type": "boolean", "operation": "true", "singleValue": True}),
+        code_node("Ask For Details", [440, -100], "ask_for_details.py"),
         node("Incident Input", "n8n-nodes-base.set", 3.5, [220, 300], {"assignments": {"assignments": [
             {"id": "f1", "name": "error_summary", "type": "string",
              "value": "Lots of customers are calling to say checkout fails when they try to pay. One customer, "
@@ -164,6 +189,9 @@ def build(env):
 
     connections = {
         "Start": {"main": main("Incident Input")},
+        "Incident Chat": {"main": main("Parse Chat Message")},
+        "Parse Chat Message": {"main": main("Details Complete?")},
+        "Details Complete?": {"main": main("Redact Sensitive Text", "Ask For Details")},  # true, false
         "Incident Input": {"main": main("Redact Sensitive Text")},
         "Redact Sensitive Text": {"main": main("Enrich Context")},
         "Enrich Context": {"main": fan_out(("Gather Context", 0), ("Load Team Directory", 0),

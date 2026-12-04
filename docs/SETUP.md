@@ -61,13 +61,17 @@ conda activate nagp
 ./setup.sh
 ```
 
-`setup.sh` does four things:
+`setup.sh` does five things:
 1. builds `workflow/incident_router.json` from `code/` and `prompts/`
 2. starts n8n and the runner (`docker-compose.yml`)
 3. creates the credentials "ShopNow OpenAI" and "ShopNow Google service account"
 4. imports the workflow
+5. publishes it, so the front-desk chat page is live, and restarts n8n
 
 Open http://localhost:5678 and create the owner account on first start.
+
+The front-desk chat is at http://localhost:5678/webhook/8d3f6c2a-5b1e-4f7a-9c0d-2e6b4a1f7c35/chat. The chat page has no login, so keep n8n on your own machine. To share
+it with others, set **Authentication** to **Basic Auth** in the **Incident Chat** node first.
 
 ## Start / stop later
 
@@ -93,6 +97,7 @@ docker-compose stop     # stop
 | Agent: **401 Incorrect API key** | Check `OPENAI_API_KEY` in `.env` starts with `sk-`, then run `./setup.sh` again |
 | Python Code node: "Python runner unavailable" | The `runners` container isn't running: `docker-compose up -d` |
 | Workflow not listed in n8n | `docker-compose restart n8n` |
+| Chat page shows 404 / "not registered" | The workflow isn't published: run `./setup.sh` again, or click **Publish** in the editor |
 
 ## Why a runner container
 

@@ -7,6 +7,10 @@ The agent answers: **"Which team should handle this incident, and what should th
 ```mermaid
 flowchart TD
     start(["Manual Trigger"]) --> input["Incident Input (Set)"]
+    chat(["Incident Chat (Chat Trigger)"]) --> parse["Parse Chat Message (Python)"]
+    parse --> complete{"Details complete?"}
+    complete -- "no" --> ask(["Ask For Details"])
+    complete -- "yes" --> redact
     input --> redact["Redact Sensitive Text (Python)"]
     redact --> enrich["Enrich Context (Python)"]
     enrich --> lt[("Load Team Directory")]
@@ -34,7 +38,11 @@ Google Sheets tools, and a **Structured Output Parser**.
 
 | Node | File | What it does |
 |---|---|---|
-| Incident Input | - | the 4 fields as a front-desk agent would type them |
+| Incident Input | - | the 4 fields as a front-desk agent would type them (Manual Trigger path) |
+| Incident Chat | - | chat page for the front desk (Chat Trigger path) |
+| Parse Chat Message | `code/parse_chat.py` | reads the 4 fields from the chat message |
+| Details Complete? | - | stops if a required field is missing |
+| Ask For Details | `code/ask_for_details.py` | chat reply listing what is missing, with the format |
 | Redact Sensitive Text | `code/redact.py` | masks emails, card numbers, API keys/tokens and phone numbers |
 | Enrich Context | `code/enrich.py` | adds `severity_hint` and `urgency` |
 | Load Team Directory / Incident History | - | reads both sheet tabs (used by the checks) |
@@ -46,6 +54,28 @@ Google Sheets tools, and a **Structured Output Parser**.
 | Validate Decision | `code/validate_decision.py` | action vs severity, tone vs urgency |
 | Final Summary | `code/final_summary.py` | plain text for the front desk |
 | Needs Manual Routing | `code/manual_routing.py` | message after 3 failed attempts |
+
+## Two ways to start
+
+- **Manual Trigger:** fill in **Incident Input** in the editor and click **Execute workflow**. This is the
+  path the assignment asks for.
+- **Front-desk chat:** the front desk opens the chat page (the URL is printed by `setup.sh`) and sends the
+  report in one message:
+
+  ```text
+  What happened: Customers say checkout fails when they try to pay
+  Error message: Something went wrong. Please try again later.
+  Customers affected: about 300
+  Minutes since first report: 25
+  ```
+
+  Labels are not case-sensitive, "Error message" is optional, and "1.5 hours" is read as 90 minutes. Lines
+  without a known label are added to "What happened". If "What happened", "Customers affected" or
+  "Minutes since first report" is missing, the chat asks for them and nothing is sent to the agent.
+  Each message is a separate run; the chat does not remember earlier messages.
+
+Both paths produce the same four fields and run the same steps. **Final Summary** and **Needs Manual
+Routing** return the text in `summary` (shown in the editor) and in `output` (shown in the chat).
 
 ## 1. Redaction (guardrail)
 
